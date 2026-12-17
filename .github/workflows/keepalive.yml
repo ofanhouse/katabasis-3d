@@ -1,0 +1,14 @@
+# Supabase 무료 프로젝트가 일시정지되지 않도록 사흘마다 한 번씩 깨웁니다.
+name: Supabase 깨우기
+on:
+  schedule:
+    - cron: '0 3 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        run: |
+          curl -fsS -o /dev/null 'https://wbvphwuugevhkjsnmnfz.supabase.co/auth/v1/settings' -H 'apikey: sb_publishable_XnE9_u0sTf9YQXqCp4UgbA_dZ424y1T'
+          curl -sS -o /dev/null -w '%{http_code}' 'https://wbvphwuugevhkjsnmnfz.supabase.co/rest/v1/' -H 'apikey: sb_publishable_XnE9_u0sTf9YQXqCp4UgbA_dZ424y1T'
