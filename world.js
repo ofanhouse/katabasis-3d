@@ -672,10 +672,10 @@
     const guests = new Map(), bodyG = new THREE.LatheGeometry([[0, .04], [.3, .06], [.27, .8], [.21, 1.12], [.17, 1.36], [.1, 1.44], [0, 1.46]].map(p => new THREE.Vector2(p[0], p[1])), 14), headG = new THREE.SphereGeometry(.17, 12, 10);
     const CAP = 14;
     function makeGuest() {
-      const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xd4e4f4, transparent: true, opacity: 0, depthWrite: false }); g.add(new THREE.Mesh(bodyG, mat)); const hd = new THREE.Mesh(headG, mat); hd.position.y = 1.67; g.add(hd);
+      const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0, depthWrite: false }); g.add(new THREE.Mesh(bodyG, mat)); const hd = new THREE.Mesh(headG, mat); hd.position.y = 1.67; g.add(hd); const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x6cc8ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); mark.position.y = 2.2; mark.scale.setScalar(.95); g.add(mark); const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x5aaee8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.y = .9; halo.scale.set(1.8, 2.6, 1); g.add(halo);
       const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd49a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); lamp.position.set(.4, .8, .12); lamp.scale.setScalar(1.3); g.add(lamp);
       const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringTex, color: 0xffe0b0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); ring.rotation.x = -Math.PI / 2; ring.position.y = .06; g.add(ring);
-      return { g, mat, lamp, ring, a: 0, x: 0, z: 0, y: 0, f: 0, wave: 0, wc: null, uc: null, rise: 0, seen: true };
+      return { g, mat, lamp, ring, mark, halo, a: 0, x: 0, z: 0, y: 0, f: 0, wave: 0, wc: null, uc: null, rise: 0, seen: true };
     }
     /* list: [{id, x, z, f, w(인사 횟수), u(밑줄 수)}] 지금 이 방에 있는 사람만 */
     api.guests = function (list) {
@@ -693,7 +693,7 @@
         const y0 = me.y; me.y = q.y; const h = heightAt(q.x, q.z); me.y = y0; if (h != null) q.y = lerp(q.y, h, k);
         q.wave = Math.max(0, q.wave - dt / 1.8); q.rise = Math.max(0, q.rise - dt / 2.6);
         q.g.position.set(q.x, q.y + (d > .1 ? Math.abs(Math.sin(T * 8)) * .04 : 0), q.z); q.g.rotation.y = q.f;
-        const dm = Math.hypot(q.x - me.x, q.z - me.z); q.mat.opacity = .5 * q.a * (dm < 1.2 ? .4 : 1);
+        const dm = Math.hypot(q.x - me.x, q.z - me.z); const near = dm < 1.2 ? .45 : 1; q.mat.opacity = .82 * q.a * near; q.halo.material.opacity = .35 * q.a * near; q.mark.material.opacity = (.75 + Math.sin(T * 3 + q.x) * .25) * q.a; q.mark.position.y = 2.2 + Math.sin(T * 2 + q.z) * .07;
         const wv = Math.sin(Math.PI * q.wave); q.lamp.position.y = .8 + wv * 1.3 + (q.rise ? (1 - q.rise) * 5 : 0); q.lamp.material.opacity = (.7 + wv * .3) * q.a; q.lamp.scale.setScalar(1.3 + wv * 2 + Math.sin(Math.PI * q.rise) * 1.6);
         q.ring.scale.setScalar(.1 + (1 - q.wave) * 7); q.ring.material.opacity = q.wave > 0 ? .7 * q.wave : 0;
       });
