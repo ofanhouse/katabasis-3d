@@ -29,7 +29,7 @@ window.KatabasisLive = function (onChange) {
   }
   function viaSupabase(cfg) {
     return new Promise((res, rej) => {
-      const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'; s.onerror = rej; s.onload = () => res(window.supabase); document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js'; s.onerror = rej; s.onload = () => res(window.supabase); document.head.appendChild(s);
     }).then(lib => {
       const me = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), c = lib.createClient(cfg.url, cfg.key, { auth: { persistSession: false, autoRefreshToken: false }, realtime: { params: { eventsPerSecond: 5 } } }), heard = new Map();
       /* 사람이 몰려도 가볍도록, 들어올 때 여덟 무리 중 하나에 나뉘어 들어가고 방마다 채널이 다르다 */
