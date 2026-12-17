@@ -248,107 +248,98 @@ window.KatabasisCollect = function (DATA, app) {
     const s = text + CD.top + CD.title + CD.author + '0123456789쪽·';
     try { await Promise.race([Promise.all([300, 400, 500].map(w => doc.fonts.load(`${w} 60px "Noto Serif KR"`, s))), wait(3500)]); } catch (e) { }
   }
-  /* ═════════════ 지옥 출입증: 목걸이 줄에 걸린 출입증 한 장 ═════════════ */
-  const CINZEL = '"Cinzel","Cormorant Garamond",serif';
-  const RED = '#7d1d2c', INK = '#5a1420', IVORY = '#f3eee6';
+  /* ═════════════ 지옥 하강 수료증: 가죽 표지 안에 끼운 증서 한 장 ═════════════ */
+  const CINZEL = '"Cinzel","Cormorant Garamond",serif', CORM = '"Cormorant Garamond",serif', SCRIPT = '"Pinyon Script","Cormorant Garamond",cursive';
+  const INK = '#2b211c', RED = '#7a1c28', GOLD = '#a8803f';
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-  function metal(c, x0, y0, x1, y1) { const g = c.createLinearGradient(x0, y0, x1, y1); [[0, '#5d5f63'], [.22, '#e9ebee'], [.45, '#8b8e93'], [.7, '#f4f5f7'], [1, '#6a6d72']].forEach(([o, v]) => g.addColorStop(o, v)); return g; }
-  function passNo(item) { let h = 0; for (const ch of String(item.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const r = (h ^ (Date.now() & 0xffff)) % 10000; return `KTB-${String(item.n || 0).padStart(2, '0')}-${String(r).padStart(4, '0')}`; }
-  function seal(c, x, y, R) {
-    c.save(); c.translate(x, y);
-    const g = c.createRadialGradient(-R * .3, -R * .4, R * .1, 0, 0, R); g.addColorStop(0, '#fbfbfc'); g.addColorStop(.6, '#d9dbdf'); g.addColorStop(1, '#a9acb2');
-    c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, R * .86, R, 0, 0, TAU); c.fill();
-    c.strokeStyle = RED; c.lineWidth = 3; c.beginPath(); c.ellipse(0, 0, R * .86, R, 0, 0, TAU); c.stroke();
-    c.lineWidth = 1.5; c.beginPath(); c.ellipse(0, 0, R * .66, R * .78, 0, 0, TAU); c.stroke();
-    // 둘레 글자
-    c.fillStyle = RED; c.font = `600 ${R * .15}px ${CINZEL}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const arc = (txt, a0, a1, flip) => { const n = txt.length; for (let i = 0; i < n; i++) { const t = a0 + (a1 - a0) * (n === 1 ? .5 : i / (n - 1)); c.save(); c.translate(Math.cos(t) * R * .76, Math.sin(t) * R * .89); c.rotate(t + (flip ? -Math.PI / 2 : Math.PI / 2)); c.fillText(txt[i], 0, 0); c.restore(); } };
-    arc('KATABASIS', -Math.PI * .82, -Math.PI * .18, false);
-    arc('INFERNO', Math.PI * .72, Math.PI * .28, true);
-    // 가운데: 아치형 문과 그 아래 작은 등불
-    c.strokeStyle = RED; c.lineWidth = 3; const w = R * .34, h = R * .5;
-    c.beginPath(); c.moveTo(-w, h * .55); c.lineTo(-w, -h * .1); c.arc(0, -h * .1, w, Math.PI, 0); c.lineTo(w, h * .55); c.stroke();
-    c.beginPath(); c.moveTo(-w * 1.35, h * .55); c.lineTo(w * 1.35, h * .55); c.stroke();
-    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * w * .55, h * .55); c.lineTo(s * w * .55, -h * .05); c.stroke(); }
-    c.fillStyle = '#c8402e'; c.beginPath(); c.moveTo(0, -h * .32); c.quadraticCurveTo(w * .28, -h * .05, 0, h * .14); c.quadraticCurveTo(-w * .28, -h * .05, 0, -h * .32); c.fill();
+  function passNo(item) { let h = 0; for (const ch of String(item.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const r = (h ^ (Date.now() & 0xffff)) % 10000; return `No. KTB-${String(item.n || 0).padStart(2, '0')}-${String(r).padStart(4, '0')}`; }
+  function spaced(c, txt, x, y, sp) { const ws = [...txt].map(ch => c.measureText(ch).width), tw = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1); let px = x - tw / 2; const al = c.textAlign; c.textAlign = 'left'; [...txt].forEach((ch, i) => { c.fillText(ch, px, y); px += ws[i] + sp; }); c.textAlign = al; }
+  // 모서리 장식: 작은 소용돌이 두 개와 마름모
+  function corner(c, x, y, sx, sy) {
+    c.save(); c.translate(x, y); c.scale(sx, sy); c.strokeStyle = GOLD; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, 46); c.bezierCurveTo(0, 14, 14, 0, 46, 0); c.stroke();
+    c.beginPath(); c.moveTo(10, 70); c.bezierCurveTo(10, 30, 30, 10, 70, 10); c.stroke();
+    for (const [px, py] of [[46, 0], [0, 46]]) { c.beginPath(); c.arc(px + (px ? 6 : 0), py + (py ? 6 : 0), 6, 0, TAU); c.stroke(); }
+    c.fillStyle = GOLD; c.beginPath(); c.moveTo(22, 12); c.lineTo(30, 22); c.lineTo(22, 32); c.lineTo(14, 22); c.closePath(); c.fill();
     c.restore();
   }
-  async function makeCard(item) {
-    await fontsReady(item.text + placeOf(item.zone));
-    try { await Promise.race([doc.fonts.load(`600 60px "Cinzel"`, 'INFERNOPASSKATABASIS0123456789-'), wait(2000)]); } catch (e) { }
-    const W = 1080, H = 1920, cv = doc.createElement('canvas'); cv.width = W; cv.height = H;
-    const c = cv.getContext('2d'), z = (DATA.zones || []).find(q => q.key === item.zone) || {};
-    // 배경: 어두운 붉은 빛
-    let g = c.createRadialGradient(W / 2, H * .46, 80, W / 2, H * .5, H * .8); g.addColorStop(0, '#3a1212'); g.addColorStop(.55, '#170909'); g.addColorStop(1, '#070404');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    for (let i = 0; i < 70; i++) { const R = rng(item.n * 97 + i), x = R() * W, y = R() * H, r = 1 + R() * 2.4; c.globalAlpha = .15 + R() * .35; c.fillStyle = R() < .5 ? '#ff8a4a' : '#e8c79a'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
-    c.globalAlpha = 1;
-    // 출입증 자리
-    const cx = 110, cy = 330, cw = 860, ch = 1440, band = 132;
-    // 목걸이 줄
-    const sg = c.createLinearGradient(W / 2 - 40, 0, W / 2 + 40, 0); sg.addColorStop(0, '#4a0f18'); sg.addColorStop(.5, '#8a2233'); sg.addColorStop(1, '#4a0f18');
-    c.fillStyle = sg; c.fillRect(W / 2 - 38, -10, 76, 196);
-    c.save(); c.translate(W / 2, 92); c.rotate(-Math.PI / 2); c.fillStyle = 'rgba(243,238,230,.85)'; c.font = `600 22px ${CINZEL}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('KATABASIS', 0, 1); c.restore();
-    // 고리와 집게
-    c.lineWidth = 12; c.strokeStyle = metal(c, W / 2 - 60, 0, W / 2 + 60, 0); rr(c, W / 2 - 58, 168, 116, 62, 26); c.stroke();
-    c.fillStyle = metal(c, W / 2 - 26, 0, W / 2 + 26, 0); rr(c, W / 2 - 24, 222, 48, 38, 10); c.fill();
-    c.lineWidth = 11; c.strokeStyle = metal(c, W / 2 - 30, 0, W / 2 + 30, 0); c.beginPath(); c.moveTo(W / 2 - 12, 258); c.quadraticCurveTo(W / 2 - 34, 300, W / 2 - 8, 336); c.stroke();
-    c.beginPath(); c.moveTo(W / 2 + 12, 258); c.lineTo(W / 2 + 16, 318); c.stroke();
-    // 고리에 달린 작은 등불 장식
-    c.strokeStyle = '#b9bcc2'; c.lineWidth = 2; c.beginPath(); c.moveTo(W / 2 + 46, 214); c.lineTo(W / 2 + 70, 262); c.stroke();
-    const lg = c.createRadialGradient(W / 2 + 74, 284, 2, W / 2 + 74, 284, 60); lg.addColorStop(0, 'rgba(255,190,110,.55)'); lg.addColorStop(1, 'rgba(255,150,80,0)'); c.fillStyle = lg; c.beginPath(); c.arc(W / 2 + 74, 284, 60, 0, TAU); c.fill();
-    c.fillStyle = '#e9b665'; rr(c, W / 2 + 62, 264, 24, 34, 6); c.fill(); c.fillStyle = '#9a7a45'; c.fillRect(W / 2 + 60, 260, 28, 6); c.fillRect(W / 2 + 60, 296, 28, 5);
-    // 카드 그림자와 투명 케이스
-    c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = '#e4e1dc'; rr(c, cx - 22, cy - 22, cw + 44, ch + 44, 46); c.fill(); c.restore();
-    c.fillStyle = '#ece9e4'; rr(c, W / 2 - 110, cy - 58, 220, 70, 14); c.fill(); c.fillStyle = '#c9c5bf'; rr(c, W / 2 - 46, cy - 40, 92, 22, 11); c.fill();
-    c.fillStyle = IVORY; rr(c, cx, cy, cw, ch, 30); c.fill();
-    // 오른쪽 붉은 띠
-    c.save(); rr(c, cx, cy, cw, ch, 30); c.clip();
-    const bg = c.createLinearGradient(cx + cw - band, 0, cx + cw, 0); bg.addColorStop(0, '#8a2232'); bg.addColorStop(1, '#6a1624'); c.fillStyle = bg; c.fillRect(cx + cw - band, cy, band, ch);
+  // 금박 인장과 붉은 리본
+  function goldSeal(c, x, y, R) {
+    c.save(); c.translate(x, y);
+    c.fillStyle = '#7a1c28';
+    for (const s of [-1, 1]) { c.save(); c.rotate(s * .32); c.beginPath(); c.moveTo(-R * .28, R * .2); c.lineTo(R * .28, R * .2); c.lineTo(R * .28, R * 1.75); c.lineTo(0, R * 1.5); c.lineTo(-R * .28, R * 1.75); c.closePath(); c.fill(); c.restore(); }
+    c.shadowColor = 'rgba(60,30,0,.45)'; c.shadowBlur = 18; c.shadowOffsetY = 6;
+    const g = c.createRadialGradient(-R * .35, -R * .4, R * .05, 0, 0, R); g.addColorStop(0, '#fff1b8'); g.addColorStop(.35, '#e2bd5c'); g.addColorStop(.75, '#b88a2c'); g.addColorStop(1, '#8a621b');
+    c.fillStyle = g; c.beginPath(); for (let i = 0; i < 64; i++) { const t = i / 64 * TAU, r = R * (i % 2 ? .95 : 1); c.lineTo(Math.cos(t) * r, Math.sin(t) * r); } c.closePath(); c.fill(); c.shadowBlur = 0; c.shadowOffsetY = 0;
+    c.strokeStyle = 'rgba(110,75,15,.7)'; c.lineWidth = 2; for (const k of [.8, .62]) { c.beginPath(); c.arc(0, 0, R * k, 0, TAU); c.stroke(); }
+    c.fillStyle = 'rgba(95,62,10,.85)'; c.font = `600 ${R * .15}px ${CINZEL}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const txt = 'KATABASIS · MMXXVII · KATABASIS · MMXXVII · ', n = txt.length; for (let i = 0; i < n; i++) { const t = -Math.PI / 2 + i / n * TAU; c.save(); c.translate(Math.cos(t) * R * .71, Math.sin(t) * R * .71); c.rotate(t + Math.PI / 2); c.fillText(txt[i], 0, 0); c.restore(); }
+    c.strokeStyle = 'rgba(95,62,10,.9)'; c.lineWidth = 3; const w = R * .24, h = R * .36;
+    c.beginPath(); c.moveTo(-w, h * .6); c.lineTo(-w, -h * .1); c.arc(0, -h * .1, w, Math.PI, 0); c.lineTo(w, h * .6); c.stroke();
+    c.beginPath(); c.moveTo(-w * 1.4, h * .6); c.lineTo(w * 1.4, h * .6); c.stroke();
+    c.fillStyle = 'rgba(122,28,40,.9)'; c.beginPath(); c.moveTo(0, -h * .38); c.quadraticCurveTo(w * .32, -h * .02, 0, h * .24); c.quadraticCurveTo(-w * .32, -h * .02, 0, -h * .38); c.fill();
     c.restore();
-    c.save(); c.translate(cx + cw - band / 2, cy + ch / 2); c.rotate(Math.PI / 2); c.fillStyle = '#f6efe6'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `600 84px ${CINZEL}`; c.fillText('INFERNO PASS', 0, -8); c.restore();
-    // 사진: 문장을 만난 지옥의 풍경
-    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = RED; c.font = `600 34px ${SERIF}`; c.fillText('지옥 출입증', cx + 64, cy + 82); c.font = `500 22px ${CINZEL}`; c.textAlign = 'right'; c.fillText('ADMIT ONE SOUL', cx + cw - band - 64, cy + 80);
-    const px = cx + 64, py = cy + 112, pw = cw - band - 128, fieldsTop = cy + 960;
-    // 문장이 길면 사진을 줄여 글자 자리를 넓힌다
-    const ls = item.card, n = ls.filter(Boolean).length, rows = n + (ls.length - n) * .5; let ph = 470, boxH = 0, size = 50, lh = 0, ww = [];
-    for (const tryH of [470, 410, 350, 300, 250]) {
-      ph = tryH; boxH = fieldsTop - 48 - (py + ph + 56 + 26);
-      for (size = 50; size > 24; size--) { c.font = `400 ${size}px ${SERIF}`; lh = size * 1.6; ww = ls.map(l => c.measureText(l).width); if (Math.max(...ww) <= pw && rows * lh <= boxH) break; }
-      if (size >= 38) break;
-    }
-    const shot = doc.createElement('canvas'); shot.width = pw * 2; shot.height = ph * 2; const sc = shot.getContext('2d');
-    let drawn = false; try { drawn = app.scene(sc, item.zone, item.id, shot.width, shot.height); } catch (e) { drawn = false; }
-    if (!drawn) { sc.fillStyle = '#1a1412'; sc.fillRect(0, 0, shot.width, shot.height); figure(sc, shot.width / 2, shot.height * .82, 4, 0, 0, '#e8dfcd'); }
-    c.drawImage(shot, px, py, pw, ph);
-    c.strokeStyle = RED; c.lineWidth = 3; c.strokeRect(px, py, pw, ph);
-    // 반출 허가 문장
-    const fx = px, fw = pw; let y = py + ph + 56;
-    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    c.fillStyle = RED; c.font = `500 24px ${SERIF}`; c.fillText('반출 허가 문장 · 1건', fx, y);
-    let ty = y + 26 + (boxH - rows * lh) / 2 + size * 1.05; let row = 0;
+  }
+  function signature(c, name, role, x, y) {
+    c.textAlign = 'center'; c.fillStyle = '#3a2a4a'; c.font = `400 54px ${SCRIPT}`; c.fillText(name, x, y);
+    c.strokeStyle = 'rgba(43,33,28,.6)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 140, y + 18); c.lineTo(x + 140, y + 18); c.stroke();
+    c.fillStyle = '#6b5a50'; c.font = `400 22px ${SERIF}`; c.fillText(role, x, y + 52);
+  }
+  async function makeCard(item) {
+    await fontsReady(item.text + placeOf(item.zone) + '지옥하강수료증이증서를지닌사람은여섯방을지나망각의강레테앞에이르렀으며아래문장하나를지니고돌아올자격이있음을증명합니다년월일에서수여함뱃사공문지기');
+    try { await Promise.race([Promise.all([doc.fonts.load(`600 60px "Cinzel"`, 'KATABASIS'), doc.fonts.load(`italic 400 40px "Cormorant Garamond"`, 'Certificate of Descent'), doc.fonts.load(`400 50px "Pinyon Script"`, 'Charon Cerberus')]), wait(2500)]); } catch (e) { }
+    const W = 1080, H = 1920, cv = doc.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    // 바깥: 문장을 만난 지옥의 풍경을 어둡게 깐다
+    c.fillStyle = '#0b0908'; c.fillRect(0, 0, W, H);
+    try { app.scene(c, item.zone, item.id, W, H); } catch (e) { }
+    let g = c.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, H * .75); g.addColorStop(0, 'rgba(8,5,4,.55)'); g.addColorStop(1, 'rgba(4,2,2,.92)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // 가죽 표지
+    const fx = 54, fy = 130, fw = W - 108, fh = H - 260;
+    c.save(); c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 60; c.shadowOffsetY = 24; c.fillStyle = '#1d1414'; rr(c, fx, fy, fw, fh, 18); c.fill(); c.restore();
+    for (let i = 0; i < 2600; i++) { const R = rng(i * 7 + 3); c.fillStyle = `rgba(255,255,255,${R() * .035})`; c.fillRect(fx + R() * fw, fy + R() * fh, 2, 2); }
+    c.strokeStyle = 'rgba(168,128,63,.55)'; c.lineWidth = 2; rr(c, fx + 16, fy + 16, fw - 32, fh - 32, 10); c.stroke();
+    // 증서 종이
+    const px = fx + 44, py = fy + 44, pw = fw - 88, ph = fh - 88;
+    const pg = c.createLinearGradient(px, py, px + pw, py + ph); pg.addColorStop(0, '#f6f0e2'); pg.addColorStop(.6, '#efe6d2'); pg.addColorStop(1, '#e6dac1'); c.fillStyle = pg; c.fillRect(px, py, pw, ph);
+    for (let i = 0; i < 1800; i++) { const R = rng(i * 13 + 5); c.fillStyle = `rgba(120,90,50,${R() * .05})`; c.fillRect(px + R() * pw, py + R() * ph, 1.5, 1.5); }
+    // 테두리: 굵은 선과 가는 선, 네 모서리 장식
+    c.strokeStyle = RED; c.lineWidth = 5; c.strokeRect(px + 28, py + 28, pw - 56, ph - 56);
+    c.strokeStyle = GOLD; c.lineWidth = 1.5; c.strokeRect(px + 40, py + 40, pw - 80, ph - 80);
+    corner(c, px + 52, py + 52, 1, 1); corner(c, px + pw - 52, py + 52, -1, 1); corner(c, px + 52, py + ph - 52, 1, -1); corner(c, px + pw - 52, py + ph - 52, -1, -1);
+    const cxm = W / 2; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    // 머리말과 제목
+    let y = py + 170;
+    c.fillStyle = RED; c.font = `600 30px ${CINZEL}`; spaced(c, 'KATABASIS', cxm, y, 14);
+    y += 46; c.strokeStyle = GOLD; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cxm - 150, y - 12); c.lineTo(cxm - 24, y - 12); c.moveTo(cxm + 24, y - 12); c.lineTo(cxm + 150, y - 12); c.stroke();
+    c.fillStyle = GOLD; c.beginPath(); c.moveTo(cxm, y - 22); c.lineTo(cxm + 9, y - 12); c.lineTo(cxm, y - 2); c.lineTo(cxm - 9, y - 12); c.closePath(); c.fill();
+    y += 86; c.fillStyle = INK; c.font = `600 80px ${SERIF}`; spaced(c, '지옥 하강 수료증', cxm, y, 6);
+    y += 60; c.fillStyle = '#5b4a40'; c.font = `italic 400 42px ${CORM}`; c.fillText('Certificate of Descent', cxm, y);
+    // 본문
+    y += 92; c.fillStyle = '#3d302a'; c.font = `400 31px ${SERIF}`;
+    for (const l of ['이 증서를 지닌 사람은 지옥의 여섯 방을 지나', '망각의 강 레테 앞에 이르렀으며,', '아래의 문장 하나를 지니고 돌아올 자격이 있음을', '여기에 증명합니다.']) { c.fillText(l, cxm, y); y += 52; }
+    // 문장
+    const ls = item.card, n = ls.filter(Boolean).length, rows = n + (ls.length - n) * .5, maxW = pw - 200, top = y + 24, boxH = 420; let size = 52, lh = 0, ww = [];
+    for (; size > 26; size--) { c.font = `500 ${size}px ${SERIF}`; lh = size * 1.6; ww = ls.map(l => c.measureText(l).width); if (Math.max(...ww) <= maxW && rows * lh <= boxH) break; }
+    let ty = top + (boxH - rows * lh) / 2 + size * 1.05, row = 0;
     ls.forEach((l, i) => {
       if (!l) { row += .5; return; }
-      const yy = ty + row++ * lh; c.fillStyle = '#2a1d1a'; c.font = `400 ${size}px ${SERIF}`; c.fillText(l, fx, yy);
-      const k = 2.2, uw = ww[i] + 8; c.lineCap = 'round'; c.strokeStyle = 'rgba(125,29,44,.55)';
-      for (const p of pencil(uw / k, item.n * 20 + i)) { c.globalAlpha = p[5]; c.lineWidth = p[4] * k * .8; c.beginPath(); c.moveTo(fx - 4 + p[0] * k, yy + size * .28 + p[1] * k); c.lineTo(fx - 4 + p[2] * k, yy + size * .28 + p[3] * k); c.stroke(); }
+      const yy = ty + row++ * lh; c.fillStyle = RED; c.font = `500 ${size}px ${SERIF}`; c.fillText(l, cxm, yy);
+      const k = 2.4, uw = ww[i] + 10; c.lineCap = 'round'; c.strokeStyle = 'rgba(43,33,28,.5)';
+      for (const p of pencil(uw / k, item.n * 20 + i)) { c.globalAlpha = p[5]; c.lineWidth = p[4] * k * .8; c.beginPath(); c.moveTo(cxm - uw / 2 + p[0] * k, yy + size * .3 + p[1] * k); c.lineTo(cxm - uw / 2 + p[2] * k, yy + size * .3 + p[3] * k); c.stroke(); }
       c.globalAlpha = 1;
     });
-    y = fieldsTop;
-    // 칸: 출입 구역, 출입 번호
-    const field = (val, label, vf) => { c.fillStyle = INK; c.font = vf; c.fillText(val, fx, y); y += 18; c.strokeStyle = RED; c.lineWidth = 2.5; c.beginPath(); c.moveTo(fx, y); c.lineTo(fx + fw, y); c.stroke(); y += 34; c.fillStyle = RED; c.font = `500 22px ${CINZEL}`; c.fillText(label, fx, y); y += 62; };
-    field(placeOf(item.zone), 'ZONE', `500 38px ${SERIF}`);
-    field(passNo(item), 'PASS NO.', `600 36px ${CINZEL}`);
-    // 아래: 연도와 인장
-    const by = cy + ch - 64;
-    c.textAlign = 'left'; c.fillStyle = RED; c.font = `600 64px ${CINZEL}`; c.fillText('2027', fx, by - 104);
-    c.font = `600 46px ${CINZEL}`; c.fillText('KATABASIS', fx, by - 48);
-    c.fillStyle = '#7a6a62'; c.font = `400 26px ${SERIF}`; c.fillText(`${CD.title} ${item.cite}`, fx, by);
-    seal(c, fx + fw - 104, by - 70, 100);
-    // 카드 아래
-    c.textAlign = 'center'; c.fillStyle = 'rgba(240,226,206,.85)'; c.font = `400 30px ${SERIF}`;
-    c.fillText(`${CD.author} 장편소설 ${CD.title}`, W / 2, cy + ch + 96);
+    y = top + boxH + 50;
+    c.fillStyle = '#5b4a40'; c.font = `400 28px ${SERIF}`; c.fillText(`${CD.title} ${item.cite} · ${placeOf(item.zone)}`, cxm, y);
+    const d = new Date(); y += 56; c.font = `400 27px ${SERIF}`; c.fillText(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일, 레테 강가에서 수여함`, cxm, y);
+    y += 42; c.fillStyle = '#8a7a6e'; c.font = `500 20px ${CINZEL}`; c.fillText(passNo(item), cxm, y);
+    // 서명과 인장
+    const sy = py + ph - 200;
+    signature(c, 'Charon', '레테의 뱃사공', px + 210, sy);
+    signature(c, 'Cerberus', '지옥의 문지기', px + pw - 210, sy);
+    goldSeal(c, cxm, sy - 6, 84); c.textAlign = 'center';
+    // 표지 아래
+    c.fillStyle = 'rgba(240,226,206,.85)'; c.font = `400 30px ${SERIF}`; c.fillText(`${CD.author} 장편소설 ${CD.title}`, W / 2, fy + fh + 74);
     return cv;
   }
   const toBlob = cv => new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch (e) { res(null); } });
