@@ -73,8 +73,9 @@ const snd = $('snd'), sndl = $('sndl');
 snd.addEventListener('click', () => { try { if (Sound.on) { Sound.stop(); snd.setAttribute('aria-pressed', 'false'); sndl.textContent = '소리 켜기'; } else if (Sound.start()) { snd.setAttribute('aria-pressed', 'true'); sndl.textContent = '소리 끄기'; Sound.bell(room * 2); } } catch (e) { sndl.textContent = '소리를 켤 수 없어요'; } });
 
 /* ── 공간 ── */
+const dresser = window.THREE && window.KatabasisDresser ? window.KatabasisDresser({ onChange: c => world && world.dress && world.dress(c) }) : null;
 world = window.THREE && window.KatabasisWorld ? window.KatabasisWorld(canvas, {
-  touch: TOUCH, reduced: RM, input, isSeen, onMeet, onLight: reread, onExit: next, onStep: () => Sound.step(), onFire: () => Sound.bell(3 + Math.random() * 3), onManual: () => { want = false; ui(); }
+  wizard: dresser ? dresser.cfg : null, touch: TOUCH, reduced: RM, input, isSeen, onMeet, onLight: reread, onExit: next, onStep: () => Sound.step(), onFire: () => Sound.bell(3 + Math.random() * 3), onManual: () => { want = false; ui(); }
 }) : { ok: false };
 if (!world.ok) { $('nogl').hidden = false; return; }
 const map = {}; ROOMS.forEach(r => { map[r.scene] = r.key === 'lethe' ? [] : DATA.zones[r.i].quotes.map(q => q.id); }); world.setLights(map);
@@ -148,10 +149,15 @@ function lock(on) { locked = !!on; root.classList.toggle('locked', locked); if (
 collect = window.KatabasisCollect(DATA, {
   lock, restart, reduced: RM, touch: TOUCH, busy: () => !!pro || busyX || ended || !!meet,
   back() { ended = false; want = false; go(ROOMS.length - 2, [0, -20, Math.PI]); },
+  who: () => dresser ? dresser.name() : '이름 없는 마법사',
+  portrait: (w, h) => dresser ? dresser.portrait(w, h, 'front') : null,
+  side: () => dresser ? dresser.portrait(256, 256, 'side') : null,
+  zoneDone: key => { const z = DATA.zones.find(q => q.key === key); return !!z && z.quotes.every(q => seen.has(q.id)); },
+  answered: key => { const i = ROOMS.findIndex(r => r.key === key); if (i >= 0 && i === room) next(); },
   scene(c, key, id, W, H) { const z = DATA.zones.find(q => q.key === key), cv = world.snapshot(SCENE[key], z.quotes.findIndex(q => q.id === id), W, H); if (!cv) return false; c.drawImage(cv, 0, 0, W, H); return true; }
 });
 const sync = () => { keptSet.clear(); collect.keptIds().forEach(i => keptSet.add(i)); }; collect.onChange(sync); sync();
-function begin() { ended = false; want = false; meet = null; seen.clear(); room = 0; world.enter('gate'); world.hold(true); gb.forEach((b, k) => b.classList.toggle('on', !k)); ui(); collect.intro(prologue); }
+function begin() { ended = false; want = false; meet = null; seen.clear(); room = 0; world.enter('gate'); world.hold(true); gb.forEach((b, k) => b.classList.toggle('on', !k)); ui(); collect.intro(() => dresser ? dresser.open('start', c => { world.dress(c); prologue(); }) : prologue()); }
 /* 첫 장면: 한 줄씩 나타났다가 사라진다. 누르면 바로 넘어간다 */
 const proEl = $('pro');
 function prologue() {
@@ -164,6 +170,14 @@ proEl.addEventListener('click', endPro);
 addEventListener('keydown', e => { if (pro && !e.repeat && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { e.preventDefault(); e.stopImmediatePropagation(); endPro(); } }, true);
 function start() { world.hold(false); world.enter('gate'); title(ROOMS[0]); showHint(); ui(); }
 function restart() { begin(); }
+
+/* ── 탐험 중 오른쪽 위: 내 마법사 고치기 ── */
+if (dresser) {
+  const wb = document.createElement('button'); wb.type = 'button'; wb.className = 'wizb'; wb.id = 'wizb'; wb.setAttribute('aria-label', '내 마법사 꾸미기');
+  wb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h14"/><path d="M7.5 19 11 4.5c.2-.7 1.1-.8 1.5-.2L17 19"/><path d="M9.2 12.5h6.1"/><path d="M14.6 4.2l2.6-1.2"/></svg><span>내 마법사</span>';
+  const barr = document.querySelector('.barr'); if (barr) barr.insertBefore(wb, barr.firstChild);
+  wb.addEventListener('click', () => { if (busy() || collect.open()) return; lock(true); dresser.openEdit(c => { world.dress(c); lock(false); }); });
+}
 
 /* ── 함께 걷는 사람들 ── */
 live = window.KatabasisLive(() => showLive());

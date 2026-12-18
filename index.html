@@ -283,6 +283,57 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @keyframes kinp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (max-width:600px){.ttl{padding:0 20px}.ttl .gd{font-size:clamp(14px,4.2vw,16px)}.ttl.on~.gauge{opacity:0;pointer-events:none}}
 @media (max-height:560px){.ttl{top:48px}.ttl .gd{margin-top:8px}}
+/* ── 나만의 마법사 꾸미기 ── */
+.dress{z-index:30;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);background:radial-gradient(80% 70% at 30% 55%,#2a1a14,#0b0908 75%)}
+.dstage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.dstage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.dnm{position:absolute;left:0;right:0;bottom:9%;margin:0;text-align:center;font:500 20px/1.3 var(--kr);color:var(--iv);text-shadow:0 2px 12px #000;pointer-events:none}
+.dtip{position:absolute;left:0;right:0;bottom:4%;margin:0;text-align:center;font:400 12px/1 var(--sn);color:var(--iv3);pointer-events:none}
+.dpanel{overflow:auto;overscroll-behavior:contain;padding:max(70px,calc(env(safe-area-inset-top) + 56px)) clamp(22px,4vw,56px) 40px;background:rgba(8,6,5,.55);border-left:1px solid var(--gl2)}
+.dpanel header h2{margin:0;font:600 clamp(24px,2.6vw,32px)/1.35 var(--kr);color:var(--iv)}
+.dpanel header p{margin:12px 0 26px;font:400 15px/1.75 var(--kr);color:var(--iv2)}
+.drow{margin:0 0 20px}
+.dl{margin:0 0 10px;font:600 13px/1 var(--sn);letter-spacing:.12em;color:var(--gd)}
+.dname{display:flex;gap:8px}
+.dname input{flex:1;min-height:46px;padding:0 16px;border:1px solid var(--gl);border-radius:999px;background:rgba(10,9,8,.6);color:var(--iv);font:500 16px/1 var(--sn);user-select:text;-webkit-user-select:text}
+.dname input:focus{outline:none;border-color:var(--gd)}
+.dchips,.qopts{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 17px;border:1px solid rgba(232,223,205,.22);border-radius:999px;background:rgba(232,223,205,.05);color:var(--iv2);font:500 14px/1.3 var(--sn);letter-spacing:.01em;transition:border-color .2s,background .2s,color .2s}
+.chip:hover{border-color:var(--gl);color:var(--iv)}
+.chip.sel{border-color:#d9b46a;background:#2a1c12;color:#f6e7c8;box-shadow:0 0 0 1px rgba(217,180,106,.45) inset,0 0 18px rgba(217,180,106,.18)}
+.chip i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.35);flex:none}
+.dacts{display:flex;flex-direction:column;gap:10px;margin-top:28px}
+.dacts .btn{min-height:52px;border-radius:999px;font-size:16px}
+.dacts .go{border-color:#d9b46a;background:linear-gradient(180deg,#5a1e22,#3a1216);color:#f6e7c8}
+.dacts .txt{align-self:center}
+.wizb{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;font-size:13px;color:var(--iv2);pointer-events:auto;transition:color .3s}
+.wizb:hover{color:var(--iv)}
+.wizb svg{width:18px;height:18px;fill:none;stroke:var(--gd);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.intro-on .wizb,.dress-on .bar{opacity:0;pointer-events:none}
+@media (max-width:760px){
+  .dress{grid-template-columns:1fr;grid-template-rows:40% 60%}
+  .dpanel{padding:20px 20px calc(28px + env(safe-area-inset-bottom));border-left:0;border-top:1px solid var(--gl2)}
+  .dpanel header h2{font-size:21px}.dpanel header p{margin:8px 0 18px;font-size:14px}
+  .drow{margin-bottom:16px}.chip{min-height:40px;padding:0 14px;font-size:13.5px}
+  .dnm{bottom:12%;font-size:17px}.dtip{bottom:5%}
+  .wizb span{display:none}
+}
+/* ── 지옥마다의 질문: 본문 인용과 구분되는 둥근 선택지 ── */
+.fask{width:min(640px,100%);text-align:center}
+.fask[hidden]{display:none}
+.qz{margin:0 0 14px;font:600 12px/1 var(--sn);letter-spacing:.2em;color:var(--gd)}
+.qq{margin:0 0 28px;font:600 clamp(21px,3.2vw,27px)/1.5 var(--sn);color:#fff6e6;letter-spacing:-.01em}
+.qopts{justify-content:center;gap:10px}
+.qopts .chip{min-height:46px;padding:0 20px;font-size:15px;background:rgba(20,14,10,.7)}
+.qgo{margin-top:34px;min-width:min(280px,100%);min-height:54px;border-radius:999px;border-color:#d9b46a;background:linear-gradient(180deg,#5a1e22,#3a1216);color:#f6e7c8;font:600 16px/1 var(--sn)}
+.find.asking{background:radial-gradient(95% 72% at 50% 46%,rgba(20,10,8,.84),rgba(3,2,2,.94))}
+.fask:not([hidden]){animation:askin .45s ease both}
+@keyframes askin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:600px){.qopts{gap:8px}.qopts .chip{min-height:42px;padding:0 15px;font-size:14px}.qq{margin-bottom:22px}}
+/* ── 결과: 탐험 기록과 문장 카드 ── */
+.rtabs{display:flex;justify-content:center;gap:8px;margin:0 0 16px}
+.rtabs .chip{min-height:38px}
+.racts .rwide{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -318,6 +369,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <!-- 실시간 방문자 설정 -->
 <script src="live.config.js" defer></script>
 <script src="live.js" defer></script>
+<script src="wizard.js" defer></script>
 <script src="world.js" defer></script>
 <script src="collect.js" defer></script>
 <script src="main.js" defer></script>

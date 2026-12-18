@@ -53,31 +53,9 @@
     const stoneMat = (color, rep = 1) => new THREE.MeshStandardMaterial({ color, roughness: .96, metalness: 0, map: stoneTex(rep) });
     const BRASS = 0xa8864e, RUST = 0x4a2a22, BLOOD = 0x8c1d18;
 
-    /* ─────────── 등불을 든 사람 (2D 캐릭터와 같은 모습) ─────────── */
-    const hero = (() => {
-      const g = new THREE.Group();
-      const ivory = new THREE.MeshStandardMaterial({ color: 0xe8dfcd, roughness: .85, emissive: 0xa89e8a, emissiveIntensity: .62 });
-      const coat = new THREE.Mesh(new THREE.LatheGeometry([[0, .52], [.31, .52], [.27, .8], [.21, 1.12], [.17, 1.36], [.1, 1.44], [0, 1.46]].map(p => new THREE.Vector2(p[0], p[1])), 16), ivory);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), ivory); head.position.y = 1.67;
-      const body = new THREE.Group(); body.add(coat, head); g.add(body);
-      const legs = [];
-      for (const x of [-.09, .09]) {
-        const pv = new THREE.Group(); pv.position.set(x, .55, 0);
-        const l = new THREE.Mesh(new THREE.CylinderGeometry(.045, .04, .54, 6), ivory); l.position.y = -.27; pv.add(l); g.add(pv); legs.push(pv);
-      }
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .46, 6), ivory);
-      arm.position.set(.25, 1.13, .06); arm.rotation.z = .55; body.add(arm);
-      const lampG = new THREE.Group(); lampG.position.set(.38, .93, .1); body.add(lampG);
-      const wire = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .12, 4), new THREE.MeshBasicMaterial({ color: 0xB69A68 })); wire.position.y = -.06; lampG.add(wire);
-      const lampMat = new THREE.MeshBasicMaterial({ color: 0xffc070 });
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(.1, .14, .1), lampMat); lamp.position.y = -.19; lampG.add(lamp);
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb060, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }));
-      halo.scale.set(1.3, 1.3, 1); halo.position.y = -.19; lampG.add(halo);
-      const light = new THREE.PointLight(0xffb45a, 1.7, 17, 2); light.position.y = -.16; lampG.add(light);
-      const blob = new THREE.Mesh(new THREE.CircleGeometry(.42, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .45, depthWrite: false }));
-      blob.rotation.x = -Math.PI / 2; blob.position.y = .02; g.add(blob);
-      return { g, body, legs, lampG, light, halo };
-    })();
+    /* ─────────── 등불을 든 나만의 마법사 (wizard.js) ─────────── */
+    const hero = window.KatabasisWizard(THREE, { glowTex, cfg: o.wizard });
+    api.dress = cfg => hero.set(cfg);
 
     /* ─────────── 공간 만들기 도구 ─────────── */
     function Kit(scene, seed, tone) {
@@ -786,7 +764,7 @@
       }
       cam.free = Math.max(0, cam.free - dt); cam.drop = Math.max(0, cam.drop - dt / 1.5); me.wave = Math.max(0, me.wave - dt / 1.6);
       hero.g.position.set(me.x, me.y, me.z); hero.g.rotation.y = me.face; const sw = Math.sin(me.ph) * .5 * me.walk, wv = Math.sin(Math.PI * me.wave); hero.legs[0].rotation.x = sw; hero.legs[1].rotation.x = -sw; hero.body.position.y = -Math.abs(Math.sin(me.ph)) * .05 * me.walk;
-      hero.lampG.position.y = .93 + wv * 1.15; hero.lampG.rotation.x = Math.sin(me.ph) * .25 * me.walk + Math.sin(T * 1.3) * .05; hero.light.intensity = (1.5 + wv * 2) * (S.lanternBoost || 1) * (1 + .06 * Math.sin(T * 9) + .04 * Math.sin(T * 23)); hero.light.distance = 17 + wv * 10; hero.halo.material.opacity = .45 + .1 * Math.sin(T * 7) + wv * .4; hero.halo.scale.setScalar(1.3 + wv * 1.6);
+      hero.tick(dt, T, me.walk); hero.lampG.position.y = hero.lampY + wv * 1.15; hero.lampG.rotation.x = Math.sin(me.ph) * .25 * me.walk + Math.sin(T * 1.3) * .05; hero.light.intensity = (1.5 + wv * 2) * (S.lanternBoost || 1) * (1 + .06 * Math.sin(T * 9) + .04 * Math.sin(T * 23)); hero.light.distance = 17 + wv * 10; hero.halo.material.opacity = .45 + .1 * Math.sin(T * 7) + wv * .4; hero.halo.scale.setScalar(1.3 + wv * 1.6);
       myRing.scale.setScalar(.1 + (1 - me.wave) * 13); myRing.material.opacity = me.wave > 0 ? .75 * me.wave : 0;
       for (const g of S.ghosts) {
         if (g.drift) { g.x += g.drift * dt; if (g.x > g.wrap) g.x = -g.wrap; g.face = Math.PI / 2; }

@@ -79,6 +79,12 @@ window.KatabasisCollect = function (DATA, app) {
       <button class="btn ghost" type="button" id="fpass">${esc(T.pass)}</button>
     </div>
   </div>
+  <div class="fask" id="fask" hidden>
+    <p class="qz" id="qz"></p>
+    <h2 class="qq" id="qq"></h2>
+    <div class="qopts" id="qopts" role="radiogroup" aria-labelledby="qq"></div>
+    <button class="btn qgo" type="button" id="qgo" disabled></button>
+  </div>
 </div>
 <aside class="ov arch" id="arch" role="dialog" aria-modal="true" aria-labelledby="archt">
   <div class="apaper">
@@ -99,10 +105,12 @@ window.KatabasisCollect = function (DATA, app) {
   <div class="echosen" id="echosen"></div>
   <div class="eback" id="eback"><p id="ebackt" aria-live="polite"></p></div>
   <div class="eres" id="eres">
+    <div class="rtabs" role="tablist"><button type="button" class="chip sel" role="tab" aria-selected="true" data-v="rec">탐험 기록</button><button type="button" class="chip" role="tab" aria-selected="false" data-v="quote">문장 카드</button></div>
     <div class="rcard"><img id="rimg" alt="" width="1080" height="1920"><p class="rwait" id="rwait"></p></div>
     <div class="racts">
-      <button class="btn" type="button" id="rsave">${esc(CD.save)}</button>
-      <button class="btn" type="button" id="rshare">${esc(CD.share)}</button>
+      <button class="btn" type="button" id="rsave">탐험 기록 저장하기</button>
+      <button class="btn" type="button" id="rsave2">문장 카드 저장하기</button>
+      <button class="btn rwide" type="button" id="rshare">${esc(CD.share)}</button>
       <button class="btn ghost" type="button" id="rother">${esc(CD.other)}</button>
       <button class="btn ghost" type="button" id="ragain">${esc(CD.again)}</button>
     </div>
@@ -187,16 +195,22 @@ window.KatabasisCollect = function (DATA, app) {
   function discover(item, done) {
     if (stack.length) return;
     const it = byId(item.id); if (!it) return;
-    fDone = done;
+    fDone = done; fFromArch = false; hideAsk();
     const on = isKept(it.id);
     fkeep.hidden = on; fkeep.disabled = false; fpass.disabled = false; fpass.textContent = T.pass;
     showFind(it, on ? fpass : fkeep); if (on) strokes(fq, it.n, 0);
   }
   function reread(it) {
-    fDone = null; fkeep.hidden = true; fpass.disabled = false; fpass.textContent = T.close;
+    fFromArch = true; fDone = null; fkeep.hidden = true; fpass.disabled = false; fpass.textContent = T.close;
     showFind(it, fpass); strokes(fq, it.n, 0);
   }
-  function endFind() { if (!find.classList.contains('on')) return; const d = fDone; fDone = null; fItem = null; fBusy = false; close(find); d && d(); }
+  let fFromArch = false;
+  function endFind() {
+    if (!find.classList.contains('on')) return;
+    const it = fItem, z = it && !fFromArch && ZQ.find(q => q.key === it.zone);
+    if (z && app.zoneDone && app.zoneDone(z.key)) { fBusy = false; showAsk(z); return; }
+    const d = fDone; fDone = null; fItem = null; fBusy = false; close(find); d && d();
+  }
   fpass.addEventListener('click', () => { if (!fBusy) endFind(); });
   fkeep.addEventListener('click', () => {
     if (!fItem || fBusy || isKept(fItem.id)) return;
@@ -205,6 +219,27 @@ window.KatabasisCollect = function (DATA, app) {
     setTimeout(() => { if (!isKept(it.id)) { kept.push(it.id); save(); } toast(T.kept); arcb.classList.remove('pulse'); void arcb.offsetWidth; arcb.classList.add('pulse'); }, ms + 30);
     setTimeout(endFind, ms + 450);
   });
+
+  /* ═════════════ 지옥마다 하나의 질문: 두 문장을 모두 보면 같은 화면에서 이어진다 ═════════════ */
+  const AKEY = 'katabasis-walk3d:answers:v1';
+  let answers = store.get(AKEY, {}); if (!answers || typeof answers !== 'object') answers = {};
+  const ZQ = (DATA.zones || []).filter(z => z.ask);
+  Object.keys(answers).forEach(k => { const z = ZQ.find(q => q.key === k); if (!z || !z.ask.options.includes(answers[k])) delete answers[k]; });
+  const fask = $('fask'), qz = $('qz'), qq = $('qq'), qopts = $('qopts'), qgo = $('qgo');
+  let qZone = null, qPick = null;
+  function showAsk(z) {
+    qZone = z; qPick = answers[z.key] || null;
+    qz.textContent = `${z.label} · ${z.name}`; qq.textContent = z.ask.q; qgo.textContent = z.ask.button;
+    qopts.innerHTML = z.ask.options.map((t, i) => `<button type="button" class="chip qo${t === qPick ? ' sel' : ''}" role="radio" aria-checked="${t === qPick}" data-i="${i}">${esc(t)}</button>`).join('');
+    qgo.disabled = !qPick; fbox.hidden = true; fask.hidden = false; find.classList.add('asking'); find.scrollTop = 0;
+    setTimeout(() => focusOn(qopts.querySelector('.sel') || qopts.firstChild), 60);
+  }
+  qopts.addEventListener('click', e => { const b = e.target.closest('.qo'); if (!b || !qZone) return; qPick = qZone.ask.options[+b.dataset.i]; qopts.querySelectorAll('.qo').forEach(x => { const on = x === b; x.classList.toggle('sel', on); x.setAttribute('aria-checked', String(on)); }); qgo.disabled = false; });
+  qgo.addEventListener('click', () => {
+    if (!qZone || !qPick) return; answers[qZone.key] = qPick; store.set(AKEY, answers);
+    const z = qZone; qZone = null; hideAsk(); fItem = null; fDone = null; close(find); app.answered && app.answered(z.key);
+  });
+  function hideAsk() { fask.hidden = true; fbox.hidden = false; find.classList.remove('asking'); }
 
   /* ═════════════ 보관함 ═════════════ */
   const arch = $('arch'), alist = $('alist'), aempty = $('aempty');
@@ -225,7 +260,7 @@ window.KatabasisCollect = function (DATA, app) {
     if (e.key !== 'Escape') return;
     if (!$('rhold').hidden) { $('rhold').hidden = true; return; }
     const top = stack[stack.length - 1];
-    if (top === find) { if (!fBusy) endFind(); } else if (top === arch) close(arch);
+    if (top === find) { if (!fBusy && fask.hidden) endFind(); } else if (top === arch) close(arch);
   });
 
   /* ═════════════ 결과 카드: 1080×1920 ═════════════ */
@@ -247,6 +282,38 @@ window.KatabasisCollect = function (DATA, app) {
     if (!doc.fonts || !doc.fonts.load) return;
     const s = text + CD.top + CD.title + CD.author + '0123456789쪽·';
     try { await Promise.race([Promise.all([300, 400, 500].map(w => doc.fonts.load(`${w} 60px "Noto Serif KR"`, s))), wait(3500)]); } catch (e) { }
+  }
+  /* ═════════════ 문장 카드: 문장을 만난 지옥의 풍경 위에 ═════════════ */
+  async function makeQuoteCard(item) {
+    await fontsReady(item.text + placeOf(item.zone));
+    const W = 1080, H = 1920, cv = doc.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d'), P = PAL[item.zone] || PAL.gate;
+    c.fillStyle = '#0b0908'; c.fillRect(0, 0, W, H);
+    // 문장을 발견한 지옥의 풍경. 등불을 든 사람도 그 안에 서 있다
+    let drawn = false;
+    try { drawn = app.scene(c, item.zone, item.id, W, H); } catch (e) { drawn = false; }
+    if (!drawn) figure(c, W / 2, 1480, 2.3, 0, 0, '#e8dfcd');
+    let g = c.createLinearGradient(0, 0, 0, H);
+    for (const [o, a] of [[0, .72], [.12, .66], [.3, .7], [.54, .62], [.66, .12], [.78, .06], [.86, .55], [1, .88]]) g.addColorStop(o, `rgba(${P.k},${a})`);
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillStyle = 'rgba(232,223,205,.72)'; c.font = `400 34px ${SERIF}`; c.fillText(CD.top, W / 2, 284);
+    c.fillStyle = P.c; c.font = `500 42px ${SERIF}`; c.fillText(placeOf(item.zone), W / 2, 362);
+    // 문장
+    const ls = item.card, maxW = 920, boxTop = 430, boxH = 770, n = ls.filter(Boolean).length, rows = n + (ls.length - n) * .55, lead = n <= 3 ? 2 : n <= 5 ? 1.9 : 1.74; let size = 74, lh = 0, ww = [];
+    for (; size > 34; size--) { c.font = `400 ${size}px ${SERIF}`; lh = size * lead; ww = ls.map(l => c.measureText(l).width); if (Math.max(...ww) <= maxW && rows * lh <= boxH) break; }
+    const y0 = boxTop + (boxH - rows * lh) / 2 + size * 1.1; let row = 0;
+    ls.forEach((l, i) => {
+      if (!l) { row += .55; return; }
+      const y = y0 + row++ * lh, k = 2.6, uw = ww[i] + 12;
+      c.fillStyle = '#f3ebda'; c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 16; c.fillText(l, W / 2, y); c.shadowBlur = 0;
+      c.lineCap = 'round'; c.strokeStyle = '#d9cdb6';
+      for (const p of pencil(uw / k, item.n * 20 + i)) { c.globalAlpha = p[5]; c.lineWidth = p[4] * k * .85; c.beginPath(); c.moveTo(W / 2 - uw / 2 + p[0] * k, y + size * .3 + p[1] * k); c.lineTo(W / 2 - uw / 2 + p[2] * k, y + size * .3 + p[3] * k); c.stroke(); }
+      c.globalAlpha = 1;
+    });
+    c.fillStyle = 'rgba(240,232,214,.92)'; c.font = `400 36px ${SERIF}`; c.fillText(`${CD.title} ${item.cite}`, W / 2, 1640);
+    c.fillStyle = 'rgba(232,223,205,.7)'; c.font = `400 30px ${SERIF}`; c.fillText(CD.author, W / 2, 1694);
+    return cv;
   }
   /* ═════════════ 귀환 보고서: 지옥 원정대원이 돌아와 남기는 보고서 한 장 ═════════════ */
   const CINZEL = '"Cinzel","Cormorant Garamond",serif', CORM = '"Cormorant Garamond",serif', SCRIPT = '"Pinyon Script","Cormorant Garamond",cursive';
@@ -275,9 +342,9 @@ window.KatabasisCollect = function (DATA, app) {
     for (let i = 0; i < 260; i++) { c.globalAlpha = .25 + R() * .6; c.beginPath(); c.arc((R() - .5) * 360, (R() - .5) * 150, R() * 4 + .6, 0, TAU); c.fill(); }
     c.restore();
   }
-  async function makeCard(item) {
+  async function makeRecord(item) {
     const place = placeOf(item.zone);
-    await fontsReady(item.text + place + '귀환보고서지옥원정대케임브리지대학교도달지점동행앨리스피터치른대가남은수명의절반귀환일돌아와서도자꾸떠오르는문장보고자서명확인본부완료');
+    await fontsReady(item.text + place + (app.who ? app.who() : '') + Object.values(answers).join('') + (DATA.zones || []).map(z => z.ask ? z.ask.label : '').join('') + '모든지옥을지나당신은다시돌아왔습니다그리고가져온단하나의문장탐험기록이름없는마법사' + '귀환보고서지옥원정대케임브리지대학교도달지점동행앨리스피터치른대가남은수명의절반귀환일돌아와서도자꾸떠오르는문장보고자서명확인본부완료');
     try { await Promise.race([Promise.all([doc.fonts.load(`600 60px "Cinzel"`, 'KATABASIS EXPEDITION RETURNED FROM HELL'), doc.fonts.load(`italic 400 40px "Cormorant Garamond"`, 'Report of Return from the Underworld ∀∃¬→∧⊢PQAx'), doc.fonts.load(`700 52px "Noto Serif KR"`, '귀환 완료')]), wait(2500)]); } catch (e) { }
     const W = 1080, H = 1920, cv = doc.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d');
@@ -287,7 +354,7 @@ window.KatabasisCollect = function (DATA, app) {
     let g = c.createRadialGradient(W / 2, H / 2, 240, W / 2, H / 2, H * .75); g.addColorStop(0, 'rgba(10,7,6,.62)'); g.addColorStop(1, 'rgba(4,3,3,.93)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     chalk(c, W, H, item.n);
     // 보고서 종이: 살짝 기울어져 있고 위에 집게
-    const pw = 880, ph = 1560, px = (W - pw) / 2, py = 190;
+    const pw = 900, ph = 1600, px = (W - pw) / 2, py = 170;
     c.save(); c.translate(W / 2, py + ph / 2); c.rotate(-.012); c.translate(-W / 2, -(py + ph / 2));
     c.save(); c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 50; c.shadowOffsetY = 22; c.fillStyle = '#e9e1d0'; c.fillRect(px + 10, py + 10, pw, ph); c.restore();
     const pg = c.createLinearGradient(px, py, px + pw, py + ph); pg.addColorStop(0, '#f5f0e4'); pg.addColorStop(1, '#ebe2cf'); c.fillStyle = pg; c.fillRect(px, py, pw, ph);
@@ -295,44 +362,50 @@ window.KatabasisCollect = function (DATA, app) {
     const L = px + 70, Rr = px + pw - 70; let y = py + 120;
     c.textBaseline = 'alphabetic';
     // 머리말
+    const nm = app.who ? app.who() : '이름 없는 마법사';
     c.textAlign = 'left'; c.fillStyle = RED; c.font = `600 22px ${CINZEL}`; spaced(c, 'KATABASIS EXPEDITION', L, y, 5);
     c.textAlign = 'right'; c.fillStyle = MUTE; c.font = `500 22px ${CINZEL}`; c.fillText(`No. ${reportNo(item)}`, Rr, y);
     y += 22; c.strokeStyle = INK; c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, y); c.lineTo(Rr, y); c.stroke();
-    // 제목
-    y += 118; c.textAlign = 'left'; c.fillStyle = INK; c.font = `700 96px ${SERIF}`; spaced(c, '귀환 보고서', L - 4, y, 8);
-    y += 54; c.fillStyle = MUTE; c.font = `italic 400 38px ${CORM}`; c.fillText('Report of Return from the Underworld', L, y);
-    y += 40; c.lineWidth = 5; c.beginPath(); c.moveTo(L, y); c.lineTo(Rr, y); c.stroke(); c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, y + 10); c.lineTo(Rr, y + 10); c.stroke();
-    // 기록 칸
-    const d = new Date(), rows = [['원정대', '《카타바시스》 지옥 원정대'], ['출발지', '케임브리지 대학교'], ['도달 지점', place], ['동행', '앨리스 · 피터'], ['치른 대가', '남은 수명의 절반'], ['귀환일', `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`]];
-    y += 28; const rowH = 68, lx = L + 200;
+    // 제목: 이름의 지옥 탐험 기록
+    y += 70; c.textAlign = 'left'; c.fillStyle = INK; c.font = `500 44px ${SERIF}`; c.fillText(`${nm}의`, L, y);
+    y += 92; c.font = `700 84px ${SERIF}`; spaced(c, '지옥 탐험 기록', L - 4, y, 6);
+    y += 50; c.fillStyle = MUTE; c.font = `400 28px ${SERIF}`; c.fillText('모든 지옥을 지나, 당신은 다시 돌아왔습니다.', L, y);
+    y += 30; c.lineWidth = 5; c.beginPath(); c.moveTo(L, y); c.lineTo(Rr, y); c.stroke(); c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, y + 10); c.lineTo(Rr, y + 10); c.stroke();
+    // 직접 꾸민 마법사: 등불빛 동그라미 안에
+    const ptop = y + 26, pH = 270, pcx = W / 2;
+    const glow = c.createRadialGradient(pcx, ptop + pH * .55, 10, pcx, ptop + pH * .55, pH * .62); glow.addColorStop(0, 'rgba(233,182,101,.38)'); glow.addColorStop(1, 'rgba(233,182,101,0)'); c.fillStyle = glow; c.fillRect(L, ptop, Rr - L, pH);
+    let pic = null; try { pic = app.portrait ? app.portrait(560, 560) : null; } catch (e) { pic = null; }
+    if (pic) c.drawImage(pic, pcx - pH * .5, ptop, pH, pH); else figure(c, pcx, ptop + pH - 30, 3.4, 0, 0, '#3a2a22');
+    c.textAlign = 'center'; c.fillStyle = INK; c.font = `500 26px ${SERIF}`; c.fillText(nm, pcx, ptop + pH + 26);
+    y = ptop + pH + 44;
+    // 다섯 지옥에서 고른 것
+    const AN = answers, rows = (DATA.zones || []).filter(z => z.ask).map(z => [z.ask.label, AN[z.key] || '—']);
+    const rowH = 54, lx = L + 290;
     rows.forEach(([k, v], i) => {
-      const yy = y + rowH * (i + 1) - 22;
-      c.fillStyle = RED; c.font = `600 26px ${SERIF}`; c.textAlign = 'left'; spaced(c, k, L + 6, yy, 3);
-      c.fillStyle = INK; c.font = `400 32px ${SERIF}`; c.fillText(v, lx, yy);
+      const yy = y + rowH * (i + 1) - 20;
+      c.textAlign = 'left'; c.fillStyle = RED; c.font = `600 24px ${SERIF}`; c.fillText(k, L + 6, yy);
+      let fs = 30; c.font = `500 ${fs}px ${SERIF}`; while (c.measureText(v).width > Rr - lx - 6 && fs > 20) { fs--; c.font = `500 ${fs}px ${SERIF}`; }
+      c.fillStyle = INK; c.fillText(v, lx, yy);
       c.strokeStyle = 'rgba(42,34,29,.35)'; c.lineWidth = 1; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(L, y + rowH * (i + 1)); c.lineTo(Rr, y + rowH * (i + 1)); c.stroke(); c.setLineDash([]);
     });
-    c.strokeStyle = 'rgba(42,34,29,.35)'; c.beginPath(); c.moveTo(lx - 28, y + 6); c.lineTo(lx - 28, y + rowH * rows.length); c.stroke();
-    y += rowH * rows.length + 70;
-    // 문장
-    c.fillStyle = INK; c.font = `600 30px ${SERIF}`; c.textAlign = 'left'; c.fillText('Ⅰ. 돌아와서도 자꾸 떠오르는 문장', L, y);
-    const qTop = y + 30, qH = 430, qx = L + 40, maxW = Rr - qx - 10;
+    c.strokeStyle = 'rgba(42,34,29,.35)'; c.beginPath(); c.moveTo(lx - 24, y + 8); c.lineTo(lx - 24, y + rowH * rows.length); c.stroke();
+    y += rowH * rows.length + 66;
+    // 가져온 단 하나의 문장
+    c.textAlign = 'left'; c.fillStyle = INK; c.font = `600 28px ${SERIF}`; c.fillText('그리고 당신이 지옥에서 가져온 단 하나의 문장', L, y);
+    const citeY = py + ph - 118, qTop = y + 30, qH = citeY - 56 - qTop, qx = L + 40, maxW = Rr - qx - 10;
     c.fillStyle = RED; c.fillRect(L + 4, qTop, 6, qH);
-    const ls = item.card, n = ls.filter(Boolean).length, nr = n + (ls.length - n) * .5; let size = 50, lh = 0, ww = [];
-    for (; size > 26; size--) { c.font = `500 ${size}px ${SERIF}`; lh = size * 1.6; ww = ls.map(l => c.measureText(l).width); if (Math.max(...ww) <= maxW && nr * lh <= qH - 20) break; }
-    let ty = qTop + (qH - nr * lh) / 2 + size * 1.05, row = 0;
+    const ls = item.card, n = ls.filter(Boolean).length, nr = n + (ls.length - n) * .5; let size = 44, lh = 0, ww = [];
+    for (; size > 20; size--) { c.font = `500 ${size}px ${SERIF}`; lh = size * 1.55; ww = ls.map(l => c.measureText(l).width); if (Math.max(...ww) <= maxW && nr * lh <= qH - 10) break; }
+    let ty = Math.max(qTop + size * 1.05, qTop + (qH - nr * lh) / 2 + size * 1.02), row = 0;
     ls.forEach((l, i) => {
       if (!l) { row += .5; return; }
       const yy = ty + row++ * lh; c.fillStyle = INK; c.font = `500 ${size}px ${SERIF}`; c.fillText(l, qx, yy);
-      const k = 2.3, uw = ww[i] + 8; c.lineCap = 'round'; c.strokeStyle = 'rgba(155,31,42,.55)';
+      const k = 2.2, uw = ww[i] + 8; c.lineCap = 'round'; c.strokeStyle = 'rgba(155,31,42,.55)';
       for (const p of pencil(uw / k, item.n * 20 + i)) { c.globalAlpha = p[5]; c.lineWidth = p[4] * k * .8; c.beginPath(); c.moveTo(qx - 4 + p[0] * k, yy + size * .3 + p[1] * k); c.lineTo(qx - 4 + p[2] * k, yy + size * .3 + p[3] * k); c.stroke(); }
       c.globalAlpha = 1;
     });
-    y = qTop + qH + 44; c.textAlign = 'right'; c.fillStyle = MUTE; c.font = `400 28px ${SERIF}`; c.fillText(`— ${CD.title} ${item.cite}`, Rr, y);
-    // 서명란과 도장
-    const sy = py + ph - 120; c.textAlign = 'left';
-    c.fillStyle = MUTE; c.font = `500 24px ${SERIF}`; c.fillText('보고자', L, sy); c.strokeStyle = 'rgba(42,34,29,.55)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(L + 90, sy + 4); c.lineTo(L + 360, sy + 4); c.stroke();
-    c.fillText('확인', L, sy + 52); c.fillStyle = INK; c.font = `400 26px ${SERIF}`; c.fillText('지옥 원정대 본부', L + 90, sy + 52);
-    stamp(c, Rr - 180, sy + 8, -.14);
+    y = citeY; c.textAlign = 'left'; c.fillStyle = MUTE; c.font = `400 26px ${SERIF}`; c.fillText(`${CD.title} ${item.cite} · ${CD.author}`, qx, y);
+    stamp(c, Rr - 140, py + ph - 58, -.12);
     c.restore();
     // 집게
     const clx = W / 2;
@@ -408,7 +481,7 @@ window.KatabasisCollect = function (DATA, app) {
     if (al > .01) {
       c.globalAlpha = al;
       g = c.createRadialGradient(px + 14 * sc, py - 30 * sc, 0, px + 14 * sc, py - 30 * sc, 90 * sc); g.addColorStop(0, 'rgba(233,182,101,.25)'); g.addColorStop(1, 'rgba(233,182,101,0)'); c.fillStyle = g; c.fillRect(px - 120 * sc, py - 130 * sc, 260 * sc, 220 * sc);
-      figure(c, px, py, sc, ch.walk, ch.ph, '#e8dfcd', 1);
+      if (E.side) { const S = 96 * sc, bob = -Math.abs(Math.sin(ch.ph)) * 2.5 * sc * ch.walk; c.drawImage(E.side, px - S / 2, py - S * .86 + bob, S, S); } else figure(c, px, py, sc, ch.walk, ch.ph, '#e8dfcd', 1);
       c.globalAlpha = 1;
     }
     // 아래쪽 어둠
@@ -433,7 +506,7 @@ window.KatabasisCollect = function (DATA, app) {
   function setPhase(p) { E.phase = p; end.dataset.phase = p; }
   function startEnding() {
     if (E.on) return;
-    clearT(); E.on = true; E.t = 0; E.light = .25; E.ch = { x: -20, walk: 1, ph: 0, cross: 0 };
+    clearT(); try { E.side = app.side ? app.side() : null; } catch (e) { E.side = null; } E.on = true; E.t = 0; E.light = .25; E.ch = { x: -20, walk: 1, ph: 0, cross: 0 };
     esize(); reset(); showPick(); open(end, null);
     E.last = 0; cancelAnimationFrame(E.raf); E.raf = requestAnimationFrame(eloop);
   }
@@ -474,14 +547,25 @@ window.KatabasisCollect = function (DATA, app) {
     ebackt.innerHTML = EN.back.map((l, i) => `<span style="--d:${(.3 + i * .7).toFixed(1)}s">${esc(l)}</span>`).join('');
     eback.classList.add('on', 'txt');
     const seq = ++E.seq, item = E.choice;
-    E.blob = null; if (E.url) URL.revokeObjectURL(E.url); E.url = ''; $('rimg').removeAttribute('src'); $('rwait').hidden = false; $('rwait').textContent = '문장 카드를 만드는 중…';
-    later(1300, () => { E.hidden = true; echosen.classList.remove('on'); makeCard(item).then(async cv => {
-      const b = await toBlob(cv); if (seq !== E.seq) return;
-      E.blob = b; E.url = b ? URL.createObjectURL(b) : ''; E.data = cv.toDataURL('image/png');
-      const img = $('rimg'); img.alt = `${placeOf(item.zone)}: ${item.text}`; img.src = E.data; $('rwait').hidden = true;
-    }).catch(() => { $('rwait').textContent = '카드를 만들지 못했어요. 다른 문장 선택하기를 눌러 다시 시도해 주세요.'; }); });
+    Object.values(E.cards || {}).forEach(k => k.url && URL.revokeObjectURL(k.url)); E.cards = {}; E.view = 'rec'; showTab('rec');
+    $('rimg').removeAttribute('src'); $('rwait').hidden = false; $('rwait').textContent = '탐험 기록을 만드는 중…';
+    later(1300, () => { E.hidden = true; echosen.classList.remove('on'); (async () => {
+      for (const [k, fn] of [['rec', makeRecord], ['quote', makeQuoteCard]]) {
+        const cv = await fn(item), b = await toBlob(cv); if (seq !== E.seq) return;
+        E.cards[k] = { blob: b, url: b ? URL.createObjectURL(b) : '', data: cv.toDataURL('image/png') };
+        if (E.view === k) paint();
+      }
+    })().catch(() => { $('rwait').textContent = '카드를 만들지 못했어요. 다른 문장 선택하기를 눌러 다시 시도해 주세요.'; }); });
     later(3500, toResult);
   }
+  const rtabs = doc.querySelector('.rtabs');
+  function showTab(v) { E.view = v; rtabs.querySelectorAll('[data-v]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('sel', on); b.setAttribute('aria-selected', String(on)); }); paint(); }
+  function paint() {
+    const k = (E.cards || {})[E.view], img = $('rimg'), item = E.choice;
+    if (!k) { img.removeAttribute('src'); $('rwait').hidden = false; $('rwait').textContent = E.view === 'rec' ? '탐험 기록을 만드는 중…' : '문장 카드를 만드는 중…'; return; }
+    img.alt = E.view === 'rec' ? `${app.who ? app.who() : ''}의 지옥 탐험 기록` : `${item ? placeOf(item.zone) + ': ' + item.text : ''}`; img.src = k.data; $('rwait').hidden = true;
+  }
+  rtabs.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) showTab(b.dataset.v); });
   function toResult() { if (E.phase !== 'back') return; setPhase('result'); eres.classList.add('on'); later(1300, () => eback.classList.remove('on', 'txt')); }
 
   /* ── 저장과 공유. Claude 링크 안에서는 페이지가 직접 내려받기·공유 창을 열 수 없어 다른 길을 쓴다 ── */
@@ -489,19 +573,23 @@ window.KatabasisCollect = function (DATA, app) {
   const inApp = /Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(inapp|Line\//i.test(navigator.userAgent);
   let dl = null;
   try { if (window.claude && claude.use) claude.use('downloads').then(d => { dl = d; }, () => { }); } catch (e) { }
-  const cardFile = () => { try { return E.blob && window.File ? new File([E.blob], CD.fileName, { type: 'image/png' }) : null; } catch (e) { return null; } };
+  const NAMES = { rec: 'katabasis-expedition-record.png', quote: CD.fileName };
+  const cardFile = (v = 'rec') => { const k = (E.cards || {})[v]; try { return k && k.blob && window.File ? new File([k.blob], NAMES[v], { type: 'image/png' }) : null; } catch (e) { return null; } };
   const canFile = f => { try { return !!(f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
-  function hold() { $('rholdi').src = E.data; $('rholdi').alt = $('rimg').alt; $('rholdt').textContent = app.touch ? CD.hold : CD.holdPc; $('rhold').hidden = false; focusOn($('rholdx')); }
+  function hold(v) { const k = E.cards[v]; $('rholdi').src = k.data; $('rholdi').alt = v === 'rec' ? '지옥 탐험 기록' : '문장 카드'; $('rholdt').textContent = app.touch ? CD.hold : CD.holdPc; $('rhold').hidden = false; focusOn($('rholdx')); }
   $('rholdx').addEventListener('click', () => { $('rhold').hidden = true; focusOn($('rsave')); });
-  $('rsave').addEventListener('click', async () => {
-    if (!E.data || !$('rwait').hidden) return;
-    if (dl && E.blob) { try { await dl.save({ filename: CD.fileName, data: E.blob }); toast('이미지를 저장했습니다'); } catch (e) { hold(); } return; }
-    if (framed) return hold();
-    const f = cardFile();
+  async function saveCard(v) {
+    const k = (E.cards || {})[v]; if (!k) { toast('카드를 만드는 중이에요'); return; }
+    if (E.view !== v) showTab(v);
+    if (dl && k.blob) { try { await dl.save({ filename: NAMES[v], data: k.blob }); toast('이미지를 저장했습니다'); } catch (e) { hold(v); } return; }
+    if (framed) return hold(v);
+    const f = cardFile(v);
     if (app.touch && canFile(f)) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-    if (inApp || !E.url) return hold();
-    const a = doc.createElement('a'); a.href = E.url; a.download = CD.fileName; body.appendChild(a); a.click(); a.remove(); toast('이미지를 저장했습니다');
-  });
+    if (inApp || !k.url) return hold(v);
+    const a = doc.createElement('a'); a.href = k.url; a.download = NAMES[v]; body.appendChild(a); a.click(); a.remove(); toast('이미지를 저장했습니다');
+  }
+  $('rsave').addEventListener('click', () => saveCard('rec'));
+  $('rsave2').addEventListener('click', () => saveCard('quote'));
   const shareUrl = () => /^https:\/\//.test(CD.shareUrl || '') ? CD.shareUrl : framed ? CD.artifactUrl : location.href.split('#')[0];
   async function copyLink(url) {
     try { await navigator.clipboard.writeText(url); toast(CD.copied); return; } catch (e) { }
@@ -512,14 +600,14 @@ window.KatabasisCollect = function (DATA, app) {
   $('rshare').addEventListener('click', async () => {
     const url = shareUrl(), text = `${CD.shareText}\n\n“${E.choice ? E.choice.text : ''}”`;
     if (!framed && navigator.share) {
-      const f = cardFile();
+      const f = cardFile(E.view);
       try { if (canFile(f)) await navigator.share({ files: [f], text: `${text}\n${url}` }); else await navigator.share({ title: IN.title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
     }
     copyLink(url);
   });
   $('rother').addEventListener('click', () => { clearT(); E.seq++; reset(); E.ch = { x: EW * .36 - 6, walk: 0, ph: 0, cross: 0 }; esize(); showPick(); });
   /* 처음부터 다시: 여기서만 밑줄을 지운다 */
-  $('ragain').addEventListener('click', () => { finishEnding(); kept = []; save(); app.restart(); });
+  $('ragain').addEventListener('click', () => { finishEnding(); kept = []; save(); answers = {}; store.set(AKEY, answers); app.restart(); });
   function finishEnding() { clearT(); E.seq++; E.on = false; cancelAnimationFrame(E.raf); epick.classList.remove('on'); setPhase(''); close(end); }
 
   /* 도서 소개: 서점 버튼 */
@@ -535,7 +623,7 @@ window.KatabasisCollect = function (DATA, app) {
   return {
     isKept, keptIds: () => kept.slice(), discover, intro: runIntro, ending: startEnding,
     onChange(f) { listeners.push(f); }, open: () => stack.length > 0,
-    makeCard, ALL, _E: E
+    makeCard: makeRecord, makeRecord, makeQuoteCard, answers: () => Object.assign({}, answers), ALL, _E: E
   };
 };
 })();
