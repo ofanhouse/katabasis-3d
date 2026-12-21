@@ -183,7 +183,7 @@ window.KatabasisCollect = function (DATA, app) {
   let fItem = null, fDone = null, fBusy = false;
   const linesHTML = (ls, far) => { const last = ls.length - 1; return ls.map((l, i) => l ? `<span class="ln${far && i === last ? ' farln' : ''}">${esc(l)}</span>` : `<span class="gap${far ? ' fargap' : ''}" aria-hidden="true"></span>`).join(' '); };
   /* 지정한 줄바꿈을 지키는 가장 큰 크기로. 휴대폰은 17~21px, 그래도 넘치면 자연스럽게 한 번 더 줄을 나눈다 */
-  function fitLines(el, avail, max, min = 17) {
+  function fitLines(el, avail, max, min = 15) {
     el.style.fontSize = '20px'; let w = 1; el.querySelectorAll('.ln').forEach(l => { w = Math.max(w, l.offsetWidth); });
     const s = clamp(Math.floor(20 * avail / w * 10) / 10, min, max); el.style.fontSize = s + 'px';
     el.classList.toggle('wrapok', s * w / 20 > avail + 1);
@@ -202,7 +202,7 @@ window.KatabasisCollect = function (DATA, app) {
     fItem = item; fBusy = false;
     fq.innerHTML = linesHTML(item.lines, item.far); fq.classList.toggle('far', !!item.far); fc.textContent = `${T.book} ${item.cite}`;
     const vw = doc.documentElement.clientWidth;
-    fitLines(fq, Math.min(640, vw - 44), vw < 600 ? 21 : 26);
+    fitLines(fq, Math.min(640, vw - 44), vw < 600 ? 17 : 21);
     $('fbody').scrollTop = 0; open(find, focus);
   }
   function discover(item, done) {
