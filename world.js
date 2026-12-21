@@ -274,7 +274,10 @@
       };
       return K;
     }
+    /* 책등 무늬: 도서관과 쉼터의 서가 */
+    const spineTex = (() => { const t = mkTex0(256, 256, c => { const q = rng(31); c.fillStyle = '#1a120c'; c.fillRect(0, 0, 256, 256); const cols = ['#6e1a2a', '#1f4030', '#2a2f4d', '#5a3a24', '#8a6a34', '#3a2a22', '#47295f', '#a08050']; for (let row = 0; row < 4; row++) { let x = 2; const y0 = row * 64 + 6; while (x < 252) { const w = 6 + q() * 10, h = 44 + q() * 12; c.fillStyle = cols[Math.floor(q() * cols.length)]; c.fillRect(x, y0 + 56 - h, w, h); c.fillStyle = 'rgba(214,180,106,.7)'; c.fillRect(x + 1, y0 + 56 - h + 6, w - 2, 2); c.fillRect(x + 1, y0 + 50, w - 2, 1.5); x += w + 1; } c.fillStyle = '#3a2618'; c.fillRect(0, row * 64 + 60, 256, 4); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
     const way = pts => (x, z) => { const w = pts.filter(p => p[1] < z - .6).map(p => p.slice()); return w.length ? w : [pts[pts.length - 1].slice()]; };
+    function mkTex0(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return new THREE.CanvasTexture(c); }
     const mkTex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return new THREE.CanvasTexture(c); };
     const petalTex = mkTex(32, 32, c => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(16, 16, 12, 6.5, .7, 0, TAU); c.fill(); });
     const ringTex = mkTex(128, 128, c => { c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(64, 64, 54, 0, TAU); c.stroke(); c.globalAlpha = .4; c.lineWidth = 3; c.beginPath(); c.arc(64, 64, 38, 0, TAU); c.stroke(); });
@@ -318,6 +321,11 @@
       // 위에서 새어 드는 희미한 바깥빛
       K.shaft(0, 26, -2, 3.5, 11, 52, .045);
       K.shaft(-6, 28, 8, 1.5, 4, 40, .03);
+      // 케임브리지에서 가져온 분필 마법진과 칠판
+      { const t = mkTex(512, 512, c => { c.strokeStyle = 'rgba(245,240,228,.9)'; c.fillStyle = 'rgba(245,240,228,.9)'; c.lineCap = 'round'; const q = rng(5); for (const [rr, w] of [[236, 5], [214, 3], [150, 4]]) { c.lineWidth = w; c.beginPath(); for (let a = 0; a <= TAU + .04; a += .04) { const k = rr + Math.sin(a * 9 + q()) * 1.6; c.lineTo(256 + Math.cos(a) * k, 256 + Math.sin(a) * k); } c.stroke(); } c.lineWidth = 3; c.beginPath(); for (let i = 0; i <= 7; i++) { const a = i * TAU * 3 / 7 - Math.PI / 2; c.lineTo(256 + Math.cos(a) * 150, 256 + Math.sin(a) * 150); } c.stroke(); c.font = '34px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; ['∀', '∃', '¬', '→', '⊢', 'P', 'Q', '∧', '∨', 'λ', 'Ω', '∴'].forEach((g, i) => { const a = i / 12 * TAU; c.save(); c.translate(256 + Math.cos(a) * 184, 256 + Math.sin(a) * 184); c.rotate(a + Math.PI / 2); c.fillText(g, 0, 0); c.restore(); }); c.font = 'italic 26px serif'; c.fillText('¬(A ∧ ¬A)', 256, 256); });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 7.4), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .55, depthWrite: false, color: 0xf4eee0 })); m.rotation.x = -Math.PI / 2; m.position.set(-.4, .03, 3.2); scene.add(m);
+        K.tickers.push((dt, T) => { m.material.opacity = .45 + .12 * Math.sin(T * .9); });
+        const bd = new THREE.Group(); const fr = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, .18), stoneMat(0x4a3424, 1)); bd.add(fr); const sl = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 2.2), new THREE.MeshStandardMaterial({ color: 0x1d2420, roughness: 1, map: mkTex(512, 300, c => { c.fillStyle = '#1d2420'; c.fillRect(0, 0, 512, 300); c.strokeStyle = 'rgba(240,236,226,.75)'; c.fillStyle = 'rgba(240,236,226,.8)'; c.font = '30px serif'; c.fillText('Katabasis  ⊢  descent', 30, 60); c.font = 'italic 26px serif'; c.fillText('∀x (Px → Qx)   ⊬   ∃x Px', 30, 120); c.fillText('A ↔ ¬A  ?', 30, 175); c.lineWidth = 2; c.beginPath(); c.arc(400, 210, 55, 0, TAU); c.stroke(); c.fillText('Ω', 388, 220); }) })); sl.position.z = .1; bd.add(sl); bd.position.set(-9.4, 2.4, 1.5); bd.rotation.y = Math.PI / 2; const leg = new THREE.Mesh(new THREE.BoxGeometry(.15, 2.4, .15), stoneMat(0x4a3424, 1)); leg.position.set(0, -1.6, 0); bd.add(leg); scene.add(bd); K.ob(-9.4, 1.5, .8); }
       const altar = K.altar(0, -13);
       for (const [x, z] of [[-4.6, 5], [4.6, 5], [-4.6, -5], [4.6, -5], [-2.9, -17.4], [2.9, -17.4]]) K.brazier(x, z);
       K.trail(ringTex, 0xb8a684, 20, { size: 1.1, a: .16, life: 1.1 });
@@ -330,7 +338,7 @@
       return Object.assign(K, {
         key: 'gate', baseFog: .026,
         spots: [[-.8, 1.5], [.6, -17.4]], passed: (x, z, L) => z < L.z + 1.3,   // 작은 빛이 놓이는 자리
-        spawn: { start: [0, 10.4, Math.PI], top: [-20.6, 6.5, Math.PI / 2], topTo: [-10.8, 6.5], bottom: [0, -26.6, Math.PI], bottomTo: [0, -18.5], altar: [0, -10.8, Math.PI] },
+        spawn: { start: [-.4, 6.2, Math.PI], top: [-20.6, 6.5, Math.PI / 2], topTo: [-10.8, 6.5], bottom: [0, -26.6, Math.PI], bottomTo: [0, -18.5], altar: [0, -10.8, Math.PI] },
         route: (x, z) => { const w = []; if (x < -13) w.push([-10.8, 6.5], [-5, 6.5]); if (z > -10.5) w.push([1.9, -10.5]); if (z > -15.4) w.push([1.9, -15.4]); w.push([0, -19.8], [0, -32]); return w; },
         downAt: -1.8, upAt: 99
       });
@@ -398,7 +406,7 @@
       return Object.assign(K, {
         key: 'lethe', baseFog: .042,
         spots: [], finish: (x, z) => z < 4.4,
-        spawn: { start: [0, 11.6, Math.PI], top: [20.6, 7, -Math.PI / 2], topTo: [8.5, 7], bottom: [0, -33.2, Math.PI], bottomTo: [0, -24.5], altar: [0, -19, Math.PI] },
+        spawn: { start: [0, 8.4, Math.PI], top: [20.6, 7, -Math.PI / 2], topTo: [8.5, 7], bottom: [0, -33.2, Math.PI], bottomTo: [0, -24.5], altar: [0, -19, Math.PI] },
         route: (x, z) => { const w = []; if (x > 13) w.push([8.5, 7]); if (z > 3.6) w.push([0, 3.6]); if (z > -16) w.push([0, -16]); if (z > -19.5) w.push([2.2, -19.5]); if (z > -23.5) w.push([2.2, -23.5]); w.push([0, -26], [0, -38]); return w; },
         downAt: -99, upAt: 99
       });
@@ -511,7 +519,17 @@
       for (const [x, z] of [[-4.4, 7], [4.4, -1], [-4.4, -17], [4.4, -27], [-4.4, -27]]) K.brazier(x, z);
       for (let i = 0; i < 5; i++) K.ghost((r() - .5) * 12, 8 - r() * 34, { roam: 4, color: 0xe0c898 });
       K.trail(ringTex, 0xffd27a, 26, { size: 1.7, a: .5, life: 1.3, add: 1 }); K.embers(110, 0xffc766, .11, .28);
-      return common(K, { key: 'pride', baseFog: .019, spots: [[-2.2, 3.5], [1.6, -20.5]], spawn: { start: [0, 13, Math.PI] }, route: way([[0, 6], [-1, -8], [0, -18], [0, -28], [0, -42]]) });
+      // 황금빛 도서관: 기둥 뒤로 끝없이 이어지는 서가
+      { const frame = new THREE.MeshStandardMaterial({ color: 0x6a4a22, roughness: .5, metalness: .35, emissive: 0x2a1808, emissiveIntensity: .5 });
+        for (const [x, z0, z1] of [[11.6, -28, 13], [-11.6, 3, 13], [-11.6, -28, -15]]) { const len = z1 - z0, tex = spineTex.clone(); tex.needsUpdate = true; tex.repeat.set(len / 3, 3); const bm = new THREE.MeshStandardMaterial({ map: tex, roughness: .8, emissive: 0x3a2410, emissiveIntensity: .45 }); const sh = new THREE.Mesh(new THREE.BoxGeometry(len, 9, .8), [frame, frame, frame, frame, bm, bm]); sh.rotation.y = Math.PI / 2; sh.position.set(x, 4.5, (z0 + z1) / 2); scene.add(sh); }
+        // 끝없는 계단: 서가 사이에서 나선을 그리며 빛이 닿지 않는 곳까지 오른다
+        const cx = 5.2, cz = -11.6, stepM = new THREE.MeshStandardMaterial({ color: 0xb89058, roughness: .45, metalness: .45, emissive: 0x4a3010, emissiveIntensity: .55 }), sg = new THREE.BoxGeometry(1.5, .16, .62);
+        const n = 120, im = new THREE.InstancedMesh(sg, stepM, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+        for (let i = 0; i < n; i++) { const a = i * .34 + Math.PI, y = .1 + i * .3, rr = 1.6; e.set(0, -a, 0); m4.compose(new THREE.Vector3(cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr), q.setFromEuler(e), one); im.setMatrixAt(i, m4); }
+        scene.add(im); K.ob(cx, cz, 2.3);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(.18, .22, 40, 10), gold); pole.position.set(cx, 20, cz); scene.add(pole);
+        K.shaft(cx, 30, cz, 1.2, 3.2, 60, .05, 0xffd890); }
+      return common(K, { key: 'pride', baseFog: .019, spots: [[-2.2, 3.5], [2.4, -9.6]], spawn: { start: [-1.1, 8.2, Math.PI] }, route: way([[0, 6], [-1, -8], [0, -18], [0, -28], [0, -42]]) });
     }
 
     /* ─────────── 제2지옥: 분홍 달 아래 검은 연못과 꽃나무 ─────────── */
@@ -538,7 +556,7 @@
       for (const [x, z] of [[-3.2, 5], [5.6, -6], [5, -14], [3.4, -30.4]]) K.brazier(x, z);
       for (const [x, z] of [[-1.6, -7.4], [-.6, -7], [4, 6.2]]) K.ghost(x, z, { roam: 2, color: 0xf0c8d0 }); for (let i = 0; i < 5; i++) K.ghost((r() - .5) * 40, 10 - r() * 50, { roam: 6, y: -.5, color: 0xe0a8bc });
       K.petals(230, petalTex, 0xf2bcc8, .24, .55); K.mist(14, -36, 36, -46, 10, -.4, 11, .13, 0xc890a4, .3); K.trail(petalTex, 0xffc8d4, 60, { size: .34, a: .9, life: 5, many: 3, spread: .9 });
-      return common(K, { key: 'desire', baseFog: .021, spots: [[-1.4, 6], [2.6, -13]], spawn: { start: [0, 12.8, Math.PI] }, route: way([[0, 2.4], [0, -2.6], [2, -10], [0, -16.4], [0, -23], [0, -31], [0, -45]]) });
+      return common(K, { key: 'desire', baseFog: .021, spots: [[-1.4, 6], [1, -4]], spawn: { start: [-.7, 9.4, Math.PI] }, route: way([[0, 2.4], [0, -2.6], [2, -10], [0, -16.4], [0, -23], [0, -31], [0, -45]]) });
     }
 
     /* ─────────── 제3지옥: 갈라진 바닥과 용암. 발을 디딜 때마다 바닥이 달아오른다 ─────────── */
@@ -561,7 +579,7 @@
       for (const [x, z] of [[4.4, 7.4], [-8.4, -9.8], [5.6, -12.8], [-4.8, -27.4], [3.4, -31.4]]) K.brazier(x, z);
       for (let i = 0; i < 4; i++) K.ghost(-7 + r() * 12, -5 - r() * 9, { roam: 3, color: 0xe08868 }); for (let i = 0; i < 3; i++) K.ghost(-5 + r() * 10, -25 - r() * 7, { roam: 3, color: 0xe08868 });
       K.giant(14, -22, -90, 11, { a: .6 }); K.embers(210, 0xff7a2c, .16, 1.9); K.embers(70, 0xffc070, .1, 2.6); K.trail(crackTex, 0xff5a1e, 34, { size: 2.1, a: .85, life: 3.2, add: 1 });
-      return common(K, { key: 'wrath', baseFog: .024, spots: [[-.2, .8], [4.8, -19.4]], spawn: { start: [0, 13, Math.PI] }, route: way([[0, 5.6], [0, -3.4], [1.2, -9], [4.8, -14.6], [4.8, -23.4], [0, -31.6], [0, -45]]) });
+      return common(K, { key: 'wrath', baseFog: .024, spots: [[-.2, .8], [2.3, -9.3]], spawn: { start: [0, 7, Math.PI] }, route: way([[0, 5.6], [0, -3.4], [1.2, -9], [4.8, -14.6], [4.8, -23.4], [0, -31.6], [0, -45]]) });
     }
 
     /* ─────────── 제5지옥: 잿빛 벌판. 걸을수록 멀리서 빛이 밝아지고, 발자국마다 꽃이 핀다 ─────────── */
@@ -579,12 +597,93 @@
       for (const [x, z] of [[-4.6, 4], [4.8, -6], [-4.4, -19], [4.4, -29]]) K.brazier(x, z);
       for (let i = 0; i < 10; i++) K.ghost((r() - .5) * 20, 10 - r() * 42, { roam: 3, color: 0xc8c4ba }); K.embers(120, 0xa8a294, .1, .22); K.mist(12, -30, 30, -34, 12, .2, 10, .07, 0x9a948a, .25);
       K.trail(flowerTex, 0xffffff, 90, { size: .62, a: 1, life: 60, up: 1, many: 2, spread: 1.3 });
-      return common(K, { key: 'life', baseFog: 0, spots: [[-.8, 3], [.8, -27]], spawn: { start: [0, 13, Math.PI] }, route: way([[-.4, 4], [.6, -10], [-.6, -20], [0, -33], [0, -46]]) });
+      return common(K, { key: 'life', baseFog: 0, spots: [[-.8, 3], [0, -12]], spawn: { start: [-.4, 8, Math.PI] }, route: way([[-.4, 4], [.6, -10], [-.6, -20], [0, -33], [0, -46]]) });
     }
 
-    const builders = { gate: buildGate, pride: buildPride, desire: buildDesire, wrath: buildWrath, last: buildLast, life: buildLife, lethe: buildLethe };
+    /* ─────────── 지옥의 마지막 쉼터: 밤하늘 아래 작은 광장 ─────────── */
+    function buildShelter() {
+      const scene = new THREE.Scene(), FOG = 0x0d0b10; scene.background = new THREE.Color(FOG); scene.fog = new THREE.FogExp2(FOG, .021);
+      scene.add(new THREE.HemisphereLight(0x7a6a86, 0x2a1a10, .62)); const moon = new THREE.DirectionalLight(0xa8b4d8, .32); moon.position.set(-20, 40, -30); scene.add(moon);
+      const K = Kit(scene, 909, 0x6e5c48), r = K.r;
+      const floorM = stoneMat(0x5e4e3c, 9), wood = stoneMat(0x4a3020, 1), velvetR = new THREE.MeshStandardMaterial({ color: 0x6e1a2a, roughness: .9, emissive: 0x2a0810, emissiveIntensity: .4 }), velvetG = new THREE.MeshStandardMaterial({ color: 0x1f4030, roughness: .9, emissive: 0x0a1a12, emissiveIntensity: .4 }), brass = new THREE.MeshStandardMaterial({ color: 0xb08a48, roughness: .4, metalness: .6, emissive: 0x4a3010, emissiveIntensity: .5 });
+      K.box(48, 2, 46, 0, -1, -1, floorM); K.rect(-21, 21, -21, 18.6);
+      // 광장 가운데 원형 포석
+      { const t = mkTex(256, 256, c => { c.strokeStyle = 'rgba(214,180,106,.5)'; c.lineWidth = 3; for (const rr of [120, 100]) { c.beginPath(); c.arc(128, 128, rr, 0, TAU); c.stroke(); } for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; c.beginPath(); c.moveTo(128 + Math.cos(a) * 100, 128 + Math.sin(a) * 100); c.lineTo(128 + Math.cos(a) * 120, 128 + Math.sin(a) * 120); c.stroke(); } }); const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .02; scene.add(m); }
+      // 별과 달
+      { const n = 700, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = r() * TAU, e = .08 + r() * 1.3, R0 = 160; pos[i * 3] = Math.cos(a) * Math.cos(e) * R0; pos[i * 3 + 1] = Math.sin(e) * R0; pos[i * 3 + 2] = Math.sin(a) * Math.cos(e) * R0; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const st = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff2dc, size: .9, sizeAttenuation: true, fog: false, transparent: true, opacity: .85 })); scene.add(st); K.sprite(-40, 70, -120, 26, 26, 0xf4e2c0, .55); K.sprite(-40, 70, -119, 7, 7, 0xffffff, .9); }
+      const seats = [], spots = [];
+      const seat = (x, z, f, h, place, kind) => { seats.push({ id: 's' + seats.length, x, z, f, h, place, kind }); };
+      const faceTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+      // ── 모닥불 광장 ──
+      { const g = new THREE.Group(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, s = new THREE.Mesh(new THREE.DodecahedronGeometry(.32, 0), K.matDark); s.position.set(Math.cos(a) * 1.15, .16, Math.sin(a) * 1.15); s.rotation.set(r() * 3, r() * 3, 0); g.add(s); }
+        for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, 1.6, 7), wood); l.rotation.set(Math.PI / 2 - .5, i * Math.PI / 2 + .4, 0); l.position.y = .35; g.add(l); }
+        const fl = []; for (const [x, z, s] of [[0, 0, 1], [.25, .1, .7], [-.2, -.15, .75]]) { const f = new THREE.Mesh(new THREE.ConeGeometry(.3 * s, 1.2 * s, 9), new THREE.MeshBasicMaterial({ color: 0xffa648, transparent: true, opacity: .9 })); f.position.set(x, .6 * s + .2, z); g.add(f); fl.push(f); }
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff9440, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(5.5); glow.position.y = 1; g.add(glow);
+        const pool = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xc0622a, transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending })); pool.rotation.x = -Math.PI / 2; pool.position.y = .04; g.add(pool);
+        const L = new THREE.PointLight(0xff9a4a, 2.4, 26, 1.6); L.position.y = 1.4; g.add(L); scene.add(g); K.ob(0, 0, 1.6); K.fire = { x: 0, z: 0 };
+        K.tickers.push((dt, T) => { const k = 1 + .12 * Math.sin(T * 11) + .08 * Math.sin(T * 6.3) + .05 * Math.sin(T * 23); fl.forEach((f, i) => { f.scale.set(1, k * (1 + .1 * Math.sin(T * 9 + i * 2)), 1); }); glow.material.opacity = .7 * k; pool.material.opacity = .4 * k; L.intensity = 2.3 * k; });
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, x = Math.cos(a) * 3.3, z = Math.sin(a) * 3.3, st = new THREE.Mesh(new THREE.CylinderGeometry(.42, .48, .36, 12), wood); st.position.set(x, .18, z); scene.add(st); const top = new THREE.Mesh(new THREE.CircleGeometry(.4, 14), stoneMat(0x8a6a48, 1)); top.rotation.x = -Math.PI / 2; top.position.set(x, .365, z); scene.add(top); seat(x, z, faceTo(x, z, 0, 0), .36, 'fire', 'stump'); }
+        const sparks = K.embers; void sparks; }
+      // 소파와 독서 의자: 남는 자리
+      const chair = (x, z, f, mat, place) => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(1, .42, .9), mat); b.position.y = .21; g.add(b); const bk = new THREE.Mesh(new THREE.BoxGeometry(1, 1, .22), mat); bk.position.set(0, .6, -.38); g.add(bk); for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(.18, .62, .9), mat); a.position.set(s * .5, .38, 0); g.add(a); } for (const [sx, sz] of [[-.4, -.35], [.4, -.35], [-.4, .35], [.4, .35]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .1, 6), brass); l.position.set(sx, .02, sz); g.add(l); } g.position.set(x, 0, z); g.rotation.y = f; scene.add(g); seat(x + Math.sin(f) * .05, z + Math.cos(f) * .05, f, .42, place, 'chair'); };
+      const sofa = (x, z, f, mat, place) => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, .42, .95), mat); b.position.y = .21; g.add(b); const bk = new THREE.Mesh(new THREE.BoxGeometry(2.2, .95, .25), mat); bk.position.set(0, .6, -.4); g.add(bk); for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(.22, .6, .95), mat); a.position.set(s * 1.1, .38, 0); g.add(a); } g.position.set(x, 0, z); g.rotation.y = f; scene.add(g); for (const s of [-.5, .5]) seat(x + Math.cos(f) * s, z - Math.sin(f) * s, f, .42, place, 'sofa'); };
+      const table = (x, z) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(.38, .3, .55, 12), wood); t.position.set(x, .28, z); scene.add(t); const c = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .2, 8), new THREE.MeshStandardMaterial({ color: 0xf3ead6, emissive: 0xf3ead6, emissiveIntensity: .3 })); c.position.set(x, .66, z); scene.add(c); const fl = K.sprite(x, .82, z, .28, .4, 0xffc070, .9); const ph = r() * 9; K.tickers.push((dt, T) => { fl.material.opacity = .75 + .2 * Math.sin(T * 13 + ph); }); K.sprite(x, .8, z, 1.6, 1.6, 0xff9a50, .22); K.ob(x, z, .4); };
+      sofa(6.4, 3.4, faceTo(6.4, 3.4, 0, 0), velvetR, 'fire'); chair(-6.2, 3.8, faceTo(-6.2, 3.8, 0, 0), velvetG, 'fire'); table(-5.2, 5.2); chair(5.6, -5.4, faceTo(5.6, -5.4, 0, 0), velvetG, 'fire');
+      // ── 지옥의 도서관 (북서쪽) ──
+      { const tex = spineTex.clone(); tex.needsUpdate = true; tex.repeat.set(4, 2); const bm = new THREE.MeshStandardMaterial({ map: tex, roughness: .85, emissive: 0x2a180a, emissiveIntensity: .5 }), fr = new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: .7 });
+        const shelf = (x, z, len, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(len, 6, .9), [fr, fr, fr, fr, bm, fr]); m.position.set(x, 3, z); m.rotation.y = ry; scene.add(m); K.solid.push(m); const n = Math.ceil(len / 1.2); for (let i = 0; i <= n; i++) { const t = i / n - .5; K.ob(x + Math.cos(ry) * t * len, z - Math.sin(ry) * t * len, .7); } };
+        shelf(-13, -20.2, 14, 0); shelf(-20.4, -13, 14, Math.PI / 2); shelf(-6.4, -19.4, 3, -.5);
+        const rug = new THREE.Mesh(new THREE.PlaneGeometry(9, 7), new THREE.MeshStandardMaterial({ color: 0x5a1a22, roughness: 1, map: mkTex(128, 96, c => { c.fillStyle = '#5a1a22'; c.fillRect(0, 0, 128, 96); c.strokeStyle = '#b08a48'; c.lineWidth = 3; c.strokeRect(8, 8, 112, 80); c.strokeRect(16, 16, 96, 64); }) })); rug.rotation.x = -Math.PI / 2; rug.position.set(-13.5, .025, -13); scene.add(rug);
+        chair(-16, -16.4, faceTo(-16, -16.4, -13, -12), velvetR, 'library'); chair(-12.2, -17, faceTo(-12.2, -17, -13, -12), velvetG, 'library'); chair(-17.4, -11.6, faceTo(-17.4, -11.6, -13, -12), velvetG, 'library'); sofa(-11.8, -9.2, faceTo(-11.8, -9.2, -14, -14), velvetR, 'library'); table(-14.2, -14.2); table(-9.4, -14.6);
+        const L = new THREE.PointLight(0xffb06a, 1.6, 16, 1.6); L.position.set(-13.5, 4, -13); scene.add(L); K.sprite(-13.5, 4.4, -13, 2.4, 2.4, 0xffc070, .5);
+        for (const [x, z] of [[-18.6, -18.6], [-8, -18.2]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 3, 8), brass); p.position.set(x, 1.5, z); scene.add(p); K.sprite(x, 3.1, z, 1.2, 1.2, 0xffc070, .8); } }
+      // ── 지옥의 대나무숲 (북동쪽) ──
+      { const stalkM = new THREE.MeshStandardMaterial({ color: 0x4f6e3a, roughness: .7, emissive: 0x16240e, emissiveIntensity: .5 }), nodeM = new THREE.MeshStandardMaterial({ color: 0x6c8a4a, roughness: .6, emissive: 0x1a2a10, emissiveIntensity: .5 });
+        const clumps = []; for (let k = 0; k < 18; k++) { const cx = 8 + r() * 13, cz = -21 + r() * 17; if (Math.hypot(cx - 13, cz - 11.2 + 22) < 0 || Math.hypot(cx - 13.4, cz + 10.6) < 4.2 || (cx < 11 && cz > -8)) continue; const g = new THREE.Group(); g.position.set(cx, 0, cz); const n = 3 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { const h = 7 + r() * 6, x = (r() - .5) * 1.4, z = (r() - .5) * 1.4, s = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, h, 7), stalkM); s.position.set(x, h / 2, z); g.add(s); for (let y = 1.2; y < h; y += 1.4) { const nd = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .06, 7), nodeM); nd.position.set(x, y, z); g.add(nd); } } scene.add(g); K.ob(cx, cz, .9); clumps.push({ g, ph: r() * 9 }); }
+        const lp = new Float32Array(900 * 3); for (let i = 0; i < 900; i++) { lp[i * 3] = 8 + r() * 13; lp[i * 3 + 1] = 5 + r() * 8; lp[i * 3 + 2] = -21 + r() * 17; } const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); const leaves = new THREE.Points(lg, new THREE.PointsMaterial({ map: petalTex, color: 0x7a9a5a, size: .5, transparent: true, opacity: .85, depthWrite: false, alphaTest: .05 })); scene.add(leaves);
+        K.tickers.push((dt, T) => { for (const c of clumps) { c.g.rotation.z = Math.sin(T * .7 + c.ph) * .03; c.g.rotation.x = Math.sin(T * .5 + c.ph * 1.3) * .02; } leaves.position.x = Math.sin(T * .4) * .25; });
+        // 오래된 나무 게시판과 바람에 흔들리는 쪽지
+        const bg = new THREE.Group(); for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.18, 2.6, .18), wood); p.position.set(s * 1.4, 1.3, 0); bg.add(p); } const bd = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, .12), stoneMat(0x5a3e26, 1)); bd.position.y = 1.9; bg.add(bd); const rf = new THREE.Mesh(new THREE.BoxGeometry(3.6, .14, .7), wood); rf.position.set(0, 2.95, .1); rf.rotation.x = .2; bg.add(rf);
+        const notes = []; for (let i = 0; i < 9; i++) { const n = new THREE.Mesh(new THREE.PlaneGeometry(.42, .52), new THREE.MeshStandardMaterial({ color: [0xf1e7cf, 0xe8dcc0, 0xf4ead6][i % 3], emissive: 0x5a4a30, emissiveIntensity: .4, side: THREE.DoubleSide })); n.position.set(-1.2 + (i % 5) * .6, 2.3 - Math.floor(i / 5) * .7, .08); n.rotation.z = (r() - .5) * .3; bg.add(n); notes.push({ n, ph: r() * 9 }); }
+        bg.position.set(13.4, 0, -12.4); bg.rotation.y = -.15; scene.add(bg); K.ob(13.4, -12.4, 1.6);
+        K.tickers.push((dt, T) => { for (const q of notes) q.n.rotation.x = Math.sin(T * 1.7 + q.ph) * .18; });
+        for (const [x, z] of [[11.6, -11], [15.2, -11.2], [12, -8.4], [15, -8.6]]) { const c = K.sprite(x, .35, z, .3, .5, 0xffc070, .9); K.sprite(x, .35, z, 1.4, 1.4, 0xff9a50, .25); const ph = r() * 9; K.tickers.push((dt, T) => { c.material.opacity = .7 + .25 * Math.sin(T * 12 + ph); }); }
+        const L = new THREE.PointLight(0xffc27a, 1.2, 12, 1.6); L.position.set(13.4, 3, -9.6); scene.add(L);
+        for (const [x, z] of [[9, -4], [18.5, -5], [9.5, -18], [19, -17]]) { K.sprite(x, 2.2 + r(), z, .8, .8, 0xffd08a, .85); }
+        spots.push({ k: 'board', x: 13.4, z: -10.4, r: 2.8 }); }
+      // ── 레테 강가 (남쪽) ──
+      { const pg = new THREE.PlaneGeometry(120, 60, 40, 20); pg.rotateX(-Math.PI / 2); const water = new THREE.Mesh(pg, new THREE.MeshPhongMaterial({ color: 0x141a22, specular: 0x3a4658, shininess: 30 })); water.position.set(0, -.45, 49); scene.add(water); const wp = pg.attributes.position, base = Float32Array.from(wp.array); let wf = 0;
+        K.tickers.push((dt, T) => { if (wf++ % 3) return; for (let i = 0; i < wp.count; i++) { const x = base[i * 3], z = base[i * 3 + 2]; wp.setY(i, .06 * Math.sin(x * .25 - T * .5 + z * .2) + .04 * Math.sin(x * .6 + T * .7)); } wp.needsUpdate = true; pg.computeVertexNormals(); });
+        K.box(48, .5, 1.2, 0, -.2, 19.4, stoneMat(0x4a4038, 6)); for (let i = 0; i < 3; i++) K.box(8, .2, .7, 0, -.35 - i * .2, 20.2 + i * .7, stoneMat(0x4a4038, 2));
+        for (const x of [-5, 0, 5]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, .38, .6), stoneMat(0x7a6c5c, 1)); b.position.set(x, .19, 17.4); scene.add(b); seat(x, 17.45, 0, .38, 'river', 'bench'); }
+        K.mist(16, -30, 30, 22, 40, .2, 9, .16, 0x9aa2b0, .3); K.sprite(6, 3, 70, 30, 12, 0xe8d8b8, .35); K.sprite(6, 2.6, 69, 4, 4, 0xfff4dc, .8);
+        for (let j = 0; j < 14; j++) { const sp = K.sprite(6 + (r() - .5) * 2, -.38, 26 + j * 3, 1.5 + j * .3, .1, 0xe8d8b8, .2); void sp; }
+        spots.push({ k: 'river', x: 0, z: 18.2, r: 3.2 }); }
+      // ── 마법사의 서재 (서쪽) ──
+      { const wm = stoneMat(0x7a6a58, 2); K.box(.6, 5, 9, -20.4, 2.5, 6, wm); K.box(6, 5, .6, -17.6, 2.5, 1.6, wm); K.box(6, 5, .6, -17.6, 2.5, 10.4, wm); const roof = new THREE.Mesh(new THREE.CylinderGeometry(.01, 5.4, 2.6, 4, 1), stoneMat(0x3a2a22, 2)); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 1.4); roof.position.set(-17.6, 6.3, 6); scene.add(roof);
+        for (let z = 1.6; z <= 10.4; z += 1) K.ob(-20.2, z, .55); for (let x = -20.4; x <= -15; x += 1) { K.ob(x, 1.6, .55); K.ob(x, 10.4, .55); }
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(1.2, .9, 2.6), wood); desk.position.set(-18.8, .45, 6); scene.add(desk); K.ob(-18.8, 6, 1.2);
+        const cv = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.82), new THREE.MeshBasicMaterial({ color: 0xffffff })); new THREE.TextureLoader().load('images/katabasis-3d.png', t => { t.encoding = THREE.sRGBEncoding; cv.material.map = t; cv.material.needsUpdate = true; }, undefined, () => { cv.material.color.setHex(0x6e1a2a); }); cv.position.set(-18.9, 1.95, 6); cv.rotation.y = Math.PI / 2; cv.rotation.x = 0; scene.add(cv);
+        K.sprite(-18.7, 1.95, 6, 3.2, 3.2, 0xffd08a, .4); const sh = new THREE.Mesh(new THREE.BoxGeometry(.6, 3.6, 3.6), [new THREE.MeshStandardMaterial({ color: 0x3a2618 }), new THREE.MeshStandardMaterial({ color: 0x3a2618 }), new THREE.MeshStandardMaterial({ color: 0x3a2618 }), new THREE.MeshStandardMaterial({ color: 0x3a2618 }), new THREE.MeshStandardMaterial({ map: spineTex, emissive: 0x2a180a, emissiveIntensity: .5 }), new THREE.MeshStandardMaterial({ map: spineTex, emissive: 0x2a180a, emissiveIntensity: .5 })]); sh.rotation.y = Math.PI / 2; sh.position.set(-17.4, 1.8, 2.2); scene.add(sh);
+        const L = new THREE.PointLight(0xffc27a, 1.4, 12, 1.6); L.position.set(-17, 3.4, 6); scene.add(L); table(-16, 8.6);
+        spots.push({ k: 'study', x: -15.6, z: 6, r: 3 }); }
+      // 둘레: 오래된 석조 건물과 불 켜진 창, 나무
+      const facade = (x, z, w, h, ry) => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 3), stoneMat(0x5a4c40, 2)); m.position.y = h / 2; g.add(m); for (let i = 0; i < Math.floor(w / 3); i++) for (let j = 0; j < Math.floor(h / 4); j++) { const wdw = new THREE.Mesh(new THREE.PlaneGeometry(.9, 1.5), new THREE.MeshBasicMaterial({ color: r() < .6 ? 0xffb868 : 0x2a2018 })); wdw.position.set(-w / 2 + 1.5 + i * 3, 2.2 + j * 4, 1.52); g.add(wdw); } g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); };
+      facade(0, -26, 22, 14, 0); facade(26, -6, 18, 12, -Math.PI / 2); facade(-27, -14, 10, 16, Math.PI / 2); facade(25, 12, 12, 9, -Math.PI / 2); facade(-25, 14, 8, 10, Math.PI / 2);
+      const bark = stoneMat(0x2c2420, 2); for (const [x, z, h] of [[-8, 13, 7], [9, 12, 8], [19, 4, 9], [-21, -3, 8], [3, -21, 9]]) K.tree(x, z, h, bark, 0x8a6a3a);
+      K.embers(70, 0xff9a4a, .1, .5); K.embers(40, 0xffe2b0, .07, .15);
+      for (const [x, z] of [[9.5, 8], [-9.5, 9], [-4, -9], [4, 10]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 2.6, 8), brass); p.position.set(x, 1.3, z); scene.add(p); K.sprite(x, 2.8, z, 1.3, 1.3, 0xffc070, .85); K.ob(x, z, .3); }
+      for (let i = 0; i < 3; i++) K.ghost(-3 + r() * 6, 12 + r() * 4, { roam: 3, color: 0xc8c0b0, a: .08 });
+      return common(K, {
+        key: 'shelter', baseFog: .021, spots: [], shelter: true, seats, places: spots, lanternBoost: .6,
+        anchors: { fire: [0, 6.4, Math.PI], library: [-9.6, -7, faceTo(-9.6, -7, -13, -13)], bamboo: [12.2, -7.4, faceTo(12.2, -7.4, 13.4, -12)], river: [0, 14.6, 0], study: [-13.2, 6, -Math.PI / 2] },
+        spawn: { start: [0, 11, Math.PI] }, route: () => [[0, 6]], downAt: -99
+      });
+    }
+
+    const builders = { shelter: buildShelter, gate: buildGate, pride: buildPride, desire: buildDesire, wrath: buildWrath, last: buildLast, life: buildLife, lethe: buildLethe };
     const scenes = {}; let S = null;
-    const me = { x: 0, z: 0, y: 0, face: 0, walk: 0, ph: 0, gone: false, target: null, path: null, paused: false, wave: 0 };
+    const me = { x: 0, z: 0, y: 0, face: 0, walk: 0, ph: 0, gone: false, target: null, path: null, paused: false, wave: 0, seat: null };
     function heightAt(x, z) {
       let best = null;
       for (const g of S.regions) {
@@ -724,7 +823,7 @@
 
     api.enter = function (key, at) {
       S = scenes[key] || (scenes[key] = builders[key]()); ensureLights(S); S.scene.add(hero.g); S.scene.updateMatrixWorld(true);
-      const sp = at || S.spawn.start; me.x = sp[0]; me.z = sp[1]; me.face = sp[2]; me.y = 0; me.y = heightAt(me.x, me.z) || 0; me.walk = 0; me.gone = false; me.target = me.path = null; api.autoOn = false; me.wave = 0;
+      const sp = at || S.spawn.start; me.x = sp[0]; me.z = sp[1]; me.face = sp[2]; me.y = 0; me.y = heightAt(me.x, me.z) || 0; me.walk = 0; me.gone = false; me.target = me.path = null; api.autoOn = false; me.wave = 0; me.seat = null; readCam = false; hero.pose('stand'); people.forEach(q => { q.w.g.parent && q.w.g.parent.remove(q.w.g); }); people.clear(); npcs.forEach(q => { q.w.g.parent && q.w.g.parent.remove(q.w.g); }); npcs.length = 0; npcOn = false; taken.clear();
       S.lights.forEach((L, i) => { L.done = false; L.flare = 0; L.x = S.spots[i][0]; L.z = S.spots[i][1]; L.g.position.x = L.x; L.g.position.z = L.z; });
       guests.forEach(q => { q.g.parent && q.g.parent.remove(q.g); }); guests.clear();
       cam.yaw = S.yaw != null ? S.yaw : me.face + Math.PI; cam.pitch = .34; cam.drop = o.reduced ? 0 : 1; cam.free = 0; shade.x = -16; shade.z = me.z; placeCam(0, true);
@@ -744,9 +843,9 @@
     api.update = function (dt, T) {
       if (!S) return; dt = Math.min(dt, .05); let stuck = false;
       if (me.hold) cam.yaw += dt * .045;
-      if (me.paused || me.hold) me.walk = lerp(me.walk, 0, Math.min(1, dt * 10));
+      if (me.paused || me.hold || me.seat) me.walk = lerp(me.walk, 0, Math.min(1, dt * 10));
       else {
-        const inp = me.gone ? { x: 0, y: 0, m: 0 } : o.input(); let mx = 0, mz = 0, sp = 4.9, follow = 0;
+        const inp = me.gone ? { x: 0, y: 0, m: 0 } : o.input(); let mx = 0, mz = 0, sp = 6.4, follow = 0;
         if (me.gone) { mx = Math.sin(me.face); mz = Math.cos(me.face); sp = 3.4; }
         else if (inp.m > .06) { const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw); mx = c * inp.x + s * inp.y; mz = -s * inp.x + c * inp.y; follow = .9 * Math.max(0, 1 - Math.max(0, inp.y) * 2.2) * Math.min(1, Math.abs(inp.x) + .35); if (me.target) { api.cancelAuto(); o.onManual(); } }
         else if (me.target) { const dx = me.target[0] - me.x, dz = me.target[1] - me.z, d = Math.hypot(dx, dz); follow = 1.7; if (d < .45) { if (me.path && me.path.length) me.target = me.path.shift(); else { me.target = null; api.autoOn = false; } } else { mx = dx / d; mz = dz / d; } }
@@ -763,7 +862,7 @@
         for (const b of S.braziers) if (!b.lit && Math.hypot(b.x - me.x, b.z - me.z) < 2.9) { b.lit = true; o.onFire(); }
       }
       cam.free = Math.max(0, cam.free - dt); cam.drop = Math.max(0, cam.drop - dt / 1.5); me.wave = Math.max(0, me.wave - dt / 1.6);
-      hero.g.position.set(me.x, me.y, me.z); hero.g.rotation.y = me.face; const sw = Math.sin(me.ph) * .5 * me.walk, wv = Math.sin(Math.PI * me.wave); hero.legs[0].rotation.x = sw; hero.legs[1].rotation.x = -sw; hero.body.position.y = -Math.abs(Math.sin(me.ph)) * .05 * me.walk;
+      hero.g.position.set(me.x, me.y, me.z); hero.g.rotation.y = me.face; const sw = Math.sin(me.ph) * .5 * me.walk, wv = Math.sin(Math.PI * me.wave); hero.legs[0].rotation.x = sw; hero.legs[1].rotation.x = -sw; hero.body.userData.bob = -Math.abs(Math.sin(me.ph)) * .05 * me.walk;
       hero.tick(dt, T, me.walk); hero.lampG.position.y = hero.lampY + wv * 1.15; hero.lampG.rotation.x = Math.sin(me.ph) * .25 * me.walk + Math.sin(T * 1.3) * .05; hero.light.intensity = (1.5 + wv * 2) * (S.lanternBoost || 1) * (1 + .06 * Math.sin(T * 9) + .04 * Math.sin(T * 23)); hero.light.distance = 17 + wv * 10; hero.halo.material.opacity = .45 + .1 * Math.sin(T * 7) + wv * .4; hero.halo.scale.setScalar(1.3 + wv * 1.6);
       myRing.scale.setScalar(.1 + (1 - me.wave) * 13); myRing.material.opacity = me.wave > 0 ? .75 * me.wave : 0;
       for (const g of S.ghosts) {
@@ -772,17 +871,113 @@
         g.fade = lerp(g.fade, Math.hypot(g.x - me.x, g.z - me.z) < 1.6 ? .25 : g.call > 0 ? 1.9 : 1, Math.min(1, dt * 2)); g.mat.opacity = g.a * g.fade * (.8 + .2 * Math.sin(T * .8 + g.ph)); g.m.position.set(g.x, g.y + (g.still ? 0 : Math.sin(T * .9 + g.ph) * .08), g.z); g.m.rotation.y = g.face;
       }
       { const k = S.calm || 1; for (const f of S.tickers) f(dt * k, T * k, me.x, me.z); }
-      updateLights(dt, T); updateGuests(dt, T); updateMirror(dt); placeCam(dt);
+      updateLights(dt, T); updateGuests(dt, T); updatePeople(dt, T); updateMirror(dt); if (readCam && me.seat) { const st = me.seat, a = st.f + .6, k = Math.min(1, dt * 3); tmp.set(st.x + Math.sin(a) * 4.3, st.h + 1.9, st.z + Math.cos(a) * 4.3); camera.position.lerp(tmp, k); camLook.lerp(tmp2.set(st.x - Math.sin(st.f) * .5, st.h + .8, st.z - Math.cos(st.f) * .5), k); camera.lookAt(camLook); } else placeCam(dt);
     };
     api.render = () => { if (S) R.render(S.scene, camera); };
     /* 결과 카드: 그 방의 풍경 앞에 선 뒷모습 */
     api.snapshot = function (key, i, w, h) {
       const cv = document.createElement('canvas'), pr = R.getPixelRatio(), sz = R.getSize(new THREE.Vector2()); cv.width = w; cv.height = h;
+      const prevS = S, keep = Object.assign({}, me), camK = Object.assign({}, cam), rc0 = readCam;
       try {
-        api.enter(key); const sp = S.snap && S.snap[i] || S.spots[i] || [0, 0]; me.x = sp[0]; me.z = sp[1]; me.y = heightAt(me.x, me.z) || 0; me.paused = true; cam.drop = 0; cam.dist = 8.6; cam.pitch = .26; S.braziers.forEach(b => { b.lit = true; }); R.setPixelRatio(1); api.resize(w, h);
+        S = scenes[key] || (scenes[key] = builders[key]()); ensureLights(S); S.scene.add(hero.g); S.scene.updateMatrixWorld(true); hero.pose('stand'); hero.snapPose(); me.seat = null; readCam = false;
+        const sp = S.snap && S.snap[i] || S.spots[i] || [0, 0]; me.x = sp[0]; me.z = sp[1]; me.face = Math.PI; me.y = 0; me.y = heightAt(me.x, me.z) || 0; me.paused = true; me.gone = false; me.hold = false; cam.yaw = S.yaw != null ? S.yaw : me.face + Math.PI; cam.drop = 0; cam.free = 0; cam.dist = 8.6; cam.pitch = .26; S.braziers.forEach(b => { b.lit = true; }); R.setPixelRatio(1); api.resize(w, h);
         for (let k = 0; k < 50; k++) api.update(.05, 3 + k * .05); S.lights.forEach(L => { L.g.visible = false; });
         camera.setViewOffset(w, h, 0, -h * .115, w, h); placeCam(0, true); R.render(S.scene, camera); cv.getContext('2d').drawImage(R.domElement, 0, 0, w, h);
-      } finally { camera.clearViewOffset(); cam.dist = 7; R.setPixelRatio(pr); api.resize(sz.x, sz.y); me.paused = false; S.lights.forEach(L => { L.g.visible = true; }); S.braziers.forEach(b => { b.lit = false; }); }
+      } finally {
+        camera.clearViewOffset(); R.setPixelRatio(pr); api.resize(sz.x, sz.y); S.lights.forEach(L => { L.g.visible = true; }); S.braziers.forEach(b => { b.lit = false; });
+        S = prevS; Object.assign(me, keep); Object.assign(cam, camK); readCam = rc0; if (S) { S.scene.add(hero.g); hero.pose(me.seat ? (me.reading ? 'read' : 'sit') : 'stand'); hero.snapPose(); placeCam(0, true); }
+      }
+      return cv;
+    };
+    /* ─────────── 쉼터: 자리, 다른 여행자, 책 읽는 망령 ─────────── */
+    api.key = () => S && S.key;
+    api.seats = () => (S && S.seats) || [];
+    const taken = new Map();   // seat id -> who (다른 사람이 앉은 자리)
+    api.nearSpot = function () {
+      if (!S || !S.shelter || me.seat) return null; let best = null, bd = 1e9;
+      for (const st of S.seats) { if (taken.has(st.id)) continue; const d = Math.hypot(me.x - st.x, me.z - st.z); if (d < 1.7 && d < bd) { bd = d; best = { k: 'seat', seat: st, place: st.place }; } }
+      for (const p of S.places) { const d = Math.hypot(me.x - p.x, me.z - p.z); if (d < p.r && d - 1 < bd) { bd = d - 1; best = { k: p.k }; } }
+      if (!best && Math.hypot(me.x, me.z) < 4.6) best = { k: 'fire' };
+      return best;
+    };
+    api.place = function () { if (!S || !S.shelter) return null; const x = me.x, z = me.z; if (z > 14) return 'river'; if (x < -9 && z < -4) return 'library'; if (x > 7 && z < -3) return 'bamboo'; if (x < -12 && z > 0) return 'study'; return 'fire'; };
+    api.sit = function (st, read) {
+      if (!S || !st) return; me.seat = st; me.target = me.path = null; api.autoOn = false; me.x = st.x; me.z = st.z; me.face = st.f; me.y = st.h - .02; me.reading = !!read; hero.pose(read ? 'read' : 'sit');
+      cam.yaw = st.f + Math.PI + .5; cam.free = 0;
+    };
+    api.read = on => { if (me.seat) { me.reading = !!on; hero.pose(on ? 'read' : 'sit'); } };
+    api.stand = function () { if (!me.seat) return; const st = me.seat; me.seat = null; hero.pose('stand'); me.x = st.x + Math.sin(st.f) * 1; me.z = st.z + Math.cos(st.f) * 1; me.y = heightAt(me.x, me.z) || 0; readCam = false; };
+    api.seated = () => me.seat;
+    api.isTaken = id => taken.has(id);
+    api.greet = function () { if (me.seat || me.paused) return false; hero.pose('wave'); clearTimeout(api._gt); api._gt = setTimeout(() => { if (!me.seat) hero.pose('stand'); }, 1700); return true; };
+    api.teleport = function (k) { if (!S || !S.anchors || !S.anchors[k]) return; api.stand(); const a = S.anchors[k]; me.x = a[0]; me.z = a[1]; me.face = a[2]; me.y = heightAt(me.x, me.z) || 0; me.target = me.path = null; cam.yaw = me.face + Math.PI; cam.free = 0; placeCam(0, true); };
+    let readCam = false; api.readCam = on => { readCam = !!on; };
+    let basePR = R.getPixelRatio(); api.lowPower = on => { R.setPixelRatio(on ? Math.min(basePR, .6) : basePR); const sz = R.getSize(new THREE.Vector2()); R.setSize(sz.x, sz.y, false); };
+
+    /* 이름표: 캐릭터 위의 작은 글씨 */
+    function labelTex(text, sub) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 112; const g = c.getContext('2d'); g.font = '600 34px "Noto Serif KR", serif'; const t = text + (sub ? ' · ' + sub : ''); let w = g.measureText(t).width; const fs = w > 470 ? Math.floor(34 * 470 / w) : 34; g.font = `600 ${fs}px "Noto Serif KR", serif`; w = Math.min(490, g.measureText(t).width);
+      g.fillStyle = 'rgba(12,9,8,.72)'; const x0 = 256 - w / 2 - 18, rw = w + 36; g.beginPath(); g.moveTo(x0 + 20, 26); g.arcTo(x0 + rw, 26, x0 + rw, 86, 20); g.arcTo(x0 + rw, 86, x0, 86, 20); g.arcTo(x0, 86, x0, 26, 20); g.arcTo(x0, 26, x0 + rw, 26, 20); g.fill();
+      g.fillStyle = '#efe4cc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 256, 57); const tx = new THREE.CanvasTexture(c); return tx;
+    }
+    function makeLabel() { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false })); sp.scale.set(3, .66, 1); sp.position.y = 2.05; sp.renderOrder = 5; return sp; }
+    function setLabel(q, txt, sub) { const k = txt + '|' + (sub || ''); if (q.lk === k) return; q.lk = k; if (q.label.material.map) q.label.material.map.dispose(); q.label.material.map = labelTex(txt, sub); q.label.material.needsUpdate = true; }
+    const hitG = new THREE.SphereGeometry(.75, 8, 6), hitM = new THREE.MeshBasicMaterial({ visible: false });
+    function makePerson(cfg, ghost) {
+      const w = window.KatabasisWizard(THREE, { glowTex, cfg, noLight: true }); const label = makeLabel(); w.g.add(label); const hit = new THREE.Mesh(hitG, hitM); hit.position.y = .9; w.g.add(hit);
+      if (ghost) w.g.traverse(m => { if (m.material && m.material.color && m !== label) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = .45; m.material.depthWrite = false; if (m.material.emissive) { m.material.emissive.setHex(0x8a9aa8); m.material.emissiveIntensity = .4; } } });
+      return { w, label, hit, x: 0, z: 0, y: 0, f: 0, tx: 0, tz: 0, tf: 0, ph: Math.random() * 9, a: 0, seen: true, walk: 0, lk: '', cfgK: '' };
+    }
+    const people = new Map();
+    /* list: [{id, x, z, f, cfg, name, status, st('walk'|'sit'|'read'), seat}] */
+    api.people = function (list) {
+      people.forEach(q => { q.seen = false; }); taken.clear();
+      for (const p of list.slice(0, 40)) {
+        let q = people.get(p.id); if (!q) { q = makePerson(p.cfg); q.x = q.tx = p.x; q.z = q.tz = p.z; q.f = p.f; people.set(p.id, q); }
+        q.seen = true; q.st = p.st; const ck = JSON.stringify(p.cfg || {}); if (ck !== q.cfgK) { q.cfgK = ck; q.w.set(p.cfg); }
+        const st = p.seat && S && S.seats ? S.seats.find(s => s.id === p.seat) : null; q.seat = st;
+        if (st && (p.st === 'sit' || p.st === 'read')) { taken.set(st.id, p.id); q.tx = st.x; q.tz = st.z; q.tf = st.f; } else { q.tx = p.x; q.tz = p.z; q.tf = p.f; }
+        q.w.pose(p.st === 'read' && st ? 'read' : st && p.st === 'sit' ? 'sit' : q.waveT > 0 ? 'wave' : 'stand');
+        setLabel(q, p.name || '이름 없는 마법사', p.status || '');
+      }
+    };
+    api.personWave = id => { const q = people.get(id); if (q) { q.waveT = 1.8; q.w.pose('wave'); } };
+    const npcs = []; let npcOn = false;
+    api.npcs = function (on) {
+      if (!S || !S.shelter) return; npcOn = on;
+      if (on && !npcs.length) { const pick = [['s0', '책 읽는 망령', { robe: 'ivory', head: 'none', eyes: 'sleepy', mouth: 'blank', item: 'book' }], ['s9', '서가의 그림자', { robe: 'black', head: 'hat', eyes: 'basic', mouth: 'smile', item: 'book' }], ['s16', '물가의 망령', { robe: 'navy', head: 'halo', eyes: 'sleepy', mouth: 'smile', item: 'book' }]];
+        for (const [sid, nm, cfg] of pick) { const st = S.seats.find(s => s.id === sid) || S.seats[0]; const q = makePerson(cfg, true); q.npc = true; q.seat = st; q.x = q.tx = st.x; q.z = q.tz = st.z; q.f = q.tf = st.f; q.w.pose('read'); q.w.snapPose(); setLabel(q, nm, 'NPC'); npcs.push(q); } }
+      npcs.forEach(q => { if (on) { if (q.w.g.parent !== S.scene) S.scene.add(q.w.g); taken.set(q.seat.id, 'npc'); } else if (q.w.g.parent) q.w.g.parent.remove(q.w.g); });
+    };
+    function updatePeople(dt, T) {
+      if (!S || !S.shelter) return;
+      const all = [...people.entries()];
+      for (const [id, q] of all) {
+        if (q.w.g.parent !== S.scene) S.scene.add(q.w.g);
+        q.a = lerp(q.a, q.seen ? 1 : 0, Math.min(1, dt * 3)); if (!q.seen && q.a < .05) { q.w.g.parent && q.w.g.parent.remove(q.w.g); people.delete(id); continue; }
+        if (q.waveT > 0 && (q.waveT -= dt) <= 0 && !q.seat) q.w.pose('stand');
+        const k = Math.min(1, dt * 4), d = Math.hypot(q.tx - q.x, q.tz - q.z); if (d > 14) { q.x = q.tx; q.z = q.tz; } q.x = lerp(q.x, q.tx, k); q.z = lerp(q.z, q.tz, k); let da = q.tf - q.f; da = Math.atan2(Math.sin(da), Math.cos(da)); q.f += da * k;
+        q.walk = lerp(q.walk, d > .08 && !q.seat ? 1 : 0, Math.min(1, dt * 8)); q.ph += dt * 9 * q.walk;
+        const sw = Math.sin(q.ph) * .5 * q.walk; q.w.legs[0].rotation.x = sw; q.w.legs[1].rotation.x = -sw; q.w.body.userData.bob = -Math.abs(Math.sin(q.ph)) * .05 * q.walk;
+        q.y = q.seat && (q.st === 'sit' || q.st === 'read') ? q.seat.h - .02 : 0;
+        q.w.g.position.set(q.x, q.y, q.z); q.w.g.rotation.y = q.f; q.w.tick(dt, T + q.ph, q.walk); q.w.g.scale.setScalar(.25 + .75 * q.a);
+      }
+      for (const q of npcs) if (npcOn) { q.w.g.position.set(q.x, q.seat.h - .02, q.z); q.w.g.rotation.y = q.f; q.w.tick(dt, T + q.ph, 0); }
+    }
+    api.pickPerson = function (px, py) {
+      if (!S || !S.shelter || !people.size) return null; const rc = canvas.getBoundingClientRect(); v2.set((px - rc.left) / rc.width * 2 - 1, -((py - rc.top) / rc.height) * 2 + 1); ray.setFromCamera(v2, camera); ray.far = 80;
+      let best = null, bd = 1e9; people.forEach((q, id) => { const h = ray.intersectObject(q.hit, false)[0]; if (h && h.distance < bd) { bd = h.distance; best = id; } }); return best;
+    };
+    /* 독서 기록증: 모닥불 곁에서 책을 읽는 모습 */
+    api.snapshotRead = function (w, h) {
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; if (!S || !S.shelter) return null;
+      const keep = { x: me.x, z: me.z, y: me.y, face: me.face, seat: me.seat, reading: me.reading }, rc0 = readCam, pr = R.getPixelRatio(), sz = R.getSize(new THREE.Vector2()), st = S.seats[1];
+      try {
+        me.seat = st; me.x = st.x; me.z = st.z; me.face = st.f; me.y = st.h - .02; hero.pose('read'); hero.snapPose(); R.setPixelRatio(1); api.resize(w, h); readCam = true; people.forEach(q => { q.w.g.visible = false; }); npcs.forEach(q => { q.w.g.visible = false; });
+        for (let k = 0; k < 8; k++) api.update(.05, 7 + k * .05);
+        { const fx = Math.sin(st.f), fz = Math.cos(st.f), rx = Math.cos(st.f), rz = -Math.sin(st.f); camera.position.set(st.x + fx * 2.4 + rx * 6.4, st.h + 2.5, st.z + fz * 2.4 + rz * 6.4); camera.lookAt(st.x + fx * 1.55, st.h + .7, st.z + fz * 1.55); }
+        camera.setViewOffset(w, h, 0, h * .1, w, h); R.render(S.scene, camera); cv.getContext('2d').drawImage(R.domElement, 0, 0, w, h);
+      } finally { camera.clearViewOffset(); Object.assign(me, keep); hero.pose(keep.seat ? (keep.reading ? 'read' : 'sit') : 'stand'); hero.snapPose(); R.setPixelRatio(pr); api.resize(sz.x, sz.y); readCam = rc0; people.forEach(q => { q.w.g.visible = true; }); npcs.forEach(q => { q.w.g.visible = true; }); }
       return cv;
     };
     api._ = { me, cam, get S() { return S; }, scenes, R };
