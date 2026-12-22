@@ -85,8 +85,8 @@ window.KatabasisWizard = function (THREE, o = {}) {
     // 화난 눈: 눈꼬리 위를 덮는 굵고 가파른 눈썹 + 살짝 눌린 눈
     const eA = mk('eyeA', onFace(new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), ink), s * .13, -.05, -.012)); eA.scale.set(1.05, 1.05, .5); blinkers.push([eA, 1.05]);
     const shA = mk('eyeA', onFace(new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), shine), s * .13 - s * .012, -.06, .012)); blinkers.push([shA, 1]);
-    const bA = mk('browA', onFace(new THREE.Mesh(new THREE.BoxGeometry(.13, .034, .014), ink), s * .12, .028, .006)); bA.rotation.z = s * -.62;
-    const bS = mk('browS', onFace(new THREE.Mesh(new THREE.BoxGeometry(.1, .018, .01), ink), s * .13, .07, .003)); bS.rotation.z = s * .38;
+    const bA = mk('browA', onFace(new THREE.Mesh(new THREE.BoxGeometry(.13, .034, .014), ink), s * .12, .028, .006)); bA.rotation.z = s * .62;
+    const bS = mk('browS', onFace(new THREE.Mesh(new THREE.BoxGeometry(.1, .018, .01), ink), s * .13, .07, .003)); bS.rotation.z = s * -.38;
     const bl = onFace(new THREE.Mesh(new THREE.CircleGeometry(.055, 16), blushM), s * .22, -.12, .004); face.add(bl);
     const cat = mk('cat', onFace(new THREE.Mesh(new THREE.TorusGeometry(.024, .009, 6, 12, Math.PI), ink), s * .024, -.16, .003)); cat.rotation.z += Math.PI;
   }
