@@ -16,7 +16,7 @@ function cleanWalk(p) {
   const r = num(p.r, 0, 9), x = num(p.x, -60, 60), z = num(p.z, -80, 60), f = num(p.f, -99, 99); if (r == null || x == null || z == null || f == null) return null;
   return { r: Math.round(r), x, z, f, w: num(p.w, 0, 1e6) || 0, u: num(p.u, 0, 99) || 0 };
 }
-const CFGK = ['robe', 'head', 'eyes', 'mouth', 'item', 'back'];
+const CFGK = ['hair', 'robe', 'head', 'eyes', 'mouth', 'item', 'back'];
 function cleanMeta(m) {
   if (!m || typeof m !== 'object') return null;
   const cfg = {}; if (m.cfg && typeof m.cfg === 'object') CFGK.forEach(k => { const v = str(m.cfg[k], 16); if (v) cfg[k] = v; });

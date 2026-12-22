@@ -8,6 +8,7 @@
 const TAU = Math.PI * 2;
 
 const OPTS = {
+  hair: [['bob', '단발'], ['short', '짧은 머리'], ['long', '긴 머리']],
   robe: [['black', '블랙', 0x1f1c22], ['burgundy', '버건디', 0x6e1a2a], ['navy', '네이비', 0x1d2b4d], ['forest', '딥그린', 0x1f4030], ['ivory', '아이보리', 0xe8dfcd], ['purple', '퍼플', 0x47295f], ['brown', '브라운', 0x5a3a24]],
   head: [['hat', '마법사 모자'], ['laurel', '월계관'], ['halo', '천사 고리'], ['horns', '악마 뿔'], ['flower', '꽃'], ['none', '없음'], ['silverlaurel', '은빛 월계관']],
   eyes: [['basic', '기본'], ['angry', '화난 눈'], ['sad', '슬픈 눈'], ['sleepy', '졸린 눈'], ['sparkle', '반짝이는 눈']],
@@ -18,10 +19,10 @@ const OPTS = {
 /* 누적 독서 시간으로 얻는 것: 얻기 전에는 꾸미기 화면에서 잠겨 있다 */
 const LOCKED = { silverlaurel: 'silverlaurel', candle: 'candle', goldquill: 'goldquill', grimoire: 'grimoire', wings: 'wings' };
 const NAMES = ['루시안', '오필리아', '세라핀', '테오', '미라벨', '캐스퍼', '엘로이즈', '아스트리드', '펠릭스', '이졸데', '비비안', '오스카', '헤이즐', '레녹스', '몰리', '아서', '박가지', '새벽의 유령', '졸린 악마', '잉크 얼룩', '분필 가루', '반쯤 탄 촛불'];
-const DEFAULT = { name: '', robe: 'burgundy', head: 'hat', eyes: 'basic', mouth: 'smile', item: 'book', back: 'none' };
+const DEFAULT = { name: '', hair: 'bob', robe: 'burgundy', head: 'hat', eyes: 'basic', mouth: 'smile', item: 'book', back: 'none' };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const free = (k, have) => OPTS[k].filter(x => !LOCKED[x[0]] || (have && have.has(LOCKED[x[0]])));
-function randomCfg(have) { return { name: pick(NAMES), robe: pick(free('robe', have))[0], head: pick(free('head', have))[0], eyes: pick(free('eyes', have))[0], mouth: pick(free('mouth', have))[0], item: pick(free('item', have))[0], back: 'none' }; }
+function randomCfg(have) { return { name: pick(NAMES), hair: pick(OPTS.hair)[0], robe: pick(free('robe', have))[0], head: pick(free('head', have))[0], eyes: pick(free('eyes', have))[0], mouth: pick(free('mouth', have))[0], item: pick(free('item', have))[0], back: 'none' }; }
 const OLDFACE = { blank: ['basic', 'blank'], smile: ['basic', 'smile'], angry: ['angry', 'blank'], sad: ['sad', 'blank'], sleepy: ['sleepy', 'wow'] };
 function clean(c) {
   const o = Object.assign({}, DEFAULT), ok = (k, v) => OPTS[k].some(x => x[0] === v);
@@ -66,8 +67,18 @@ window.KatabasisWizard = function (THREE, o = {}) {
   const head = new THREE.Mesh(new THREE.SphereGeometry(HR, 28, 20), skin); headG.add(head);
   const hairM = std(0x33241d, .25, .9);
   const cap = new THREE.Mesh(new THREE.SphereGeometry(HR + .025, 28, 16, 0, TAU, 0, Math.PI * .5), hairM); cap.rotation.x = -.32; headG.add(cap);
-  const back = new THREE.Mesh(new THREE.SphereGeometry(HR + .02, 28, 18, Math.PI * .5 + Math.PI * .32, Math.PI * 1.36, 0, Math.PI * .72), hairM); headG.add(back);
-  for (const [x, r] of [[-.2, .3], [-.07, .1], [.07, -.1], [.2, -.3]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), hairM); b.scale.set(1, .6, .45); b.position.set(x, .2, .29); b.rotation.z = r; headG.add(b); }
+  // 헤어: 단발(bob), 짧은 머리(short), 긴 머리(long)
+  const hairs = { bob: new THREE.Group(), short: new THREE.Group(), long: new THREE.Group() };
+  Object.values(hairs).forEach(h => headG.add(h));
+  const bobBack = () => new THREE.Mesh(new THREE.SphereGeometry(HR + .02, 28, 18, Math.PI * .5 + Math.PI * .32, Math.PI * 1.36, 0, Math.PI * .72), hairM);
+  const bangs = (h, sc) => { for (const [x, r] of [[-.2, .3], [-.07, .1], [.07, -.1], [.2, -.3]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), hairM); b.scale.set(1, .6 * sc, .45); b.position.set(x, .2 + (1 - sc) * .06, .29); b.rotation.z = r; h.add(b); } };
+  hairs.bob.add(bobBack()); bangs(hairs.bob, 1);
+  hairs.long.add(bobBack()); bangs(hairs.long, 1);
+  { const L = new THREE.Mesh(new THREE.CylinderGeometry(HR * .98, HR * .8, .5, 20, 1, false, Math.PI * .32, Math.PI * 1.36), hairM); L.position.set(0, -.36, -.02); hairs.long.add(L);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(HR * .78, 20, 8, Math.PI * .5 + Math.PI * .3, Math.PI * 1.4, Math.PI * .5, Math.PI * .5), hairM); tip.scale.y = .35; tip.position.set(0, -.61, -.02); hairs.long.add(tip); }
+  // 짧은 머리: 귀 위에서 끝나는 뒷머리, 옆으로 넘긴 짧은 앞머리
+  { const sb = new THREE.Mesh(new THREE.SphereGeometry(HR + .022, 28, 16, Math.PI * .5 + Math.PI * .26, Math.PI * 1.48, 0, Math.PI * .6), hairM); hairs.short.add(sb);
+    for (const [x, y, r, w] of [[-.19, .24, .55, .1], [-.06, .27, .35, .11], [.08, .27, .15, .11], [.2, .23, -.25, .09]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(w, 10, 8), hairM); b.scale.set(1.1, .42, .45); b.position.set(x, y, .27); b.rotation.z = r; hairs.short.add(b); } }
   const onFace = (m, x, y, out = .005) => { const z = Math.sqrt(Math.max(0, HR * HR - x * x - y * y)) + out; m.position.set(x, y, z); m.rotation.y = Math.asin(x / HR) * .9; m.rotation.x = -Math.asin(y / HR) * .9; return m; };
   // 얼굴 부품: 눈과 입을 따로 고른다
   const ink = flat(0x1a1210), shine = flat(0xffffff), blushM = new THREE.MeshBasicMaterial({ color: 0xf08a8a, transparent: true, opacity: .45, depthWrite: false });
@@ -169,6 +180,7 @@ window.KatabasisWizard = function (THREE, o = {}) {
     const col = (OPTS.robe.find(x => x[0] === cfg.robe) || OPTS.robe[1])[2];
     robeM.color.setHex(col); robeM.emissive.setHex(col); robeM.emissiveIntensity = cfg.robe === 'ivory' ? .5 : .32;
     for (const k of ['hat', 'laurel', 'halo', 'horns', 'flower', 'silverlaurel']) decos[k].visible = cfg.head === k;
+    for (const [k, h] of Object.entries(hairs)) h.visible = cfg.hair === k;
     const on = new Set([].concat(EYES[cfg.eyes] || EYES.basic, MOUTH[cfg.mouth] || MOUTH.smile)); for (const [k, ms] of Object.entries(parts)) ms.forEach(m => { m.visible = on.has(k); });
     for (const [k, m] of Object.entries(items)) m.visible = cfg.item === k && P.read < .5;
     wings.visible = cfg.back === 'wings';
@@ -224,6 +236,7 @@ window.KatabasisDresser = function (o = {}) {
   <div class="dpanel">
     <header><p class="dk">나만의 마법사 만들기</p><h2 id="dresst">${esc(TX.title)}</h2><p>${esc(TX.sub)}</p></header>
     <div class="drow"><p class="dl">닉네임</p><div class="dname"><input id="dname" maxlength="12" placeholder="닉네임을 입력하세요" autocomplete="off" aria-label="닉네임"><button type="button" class="chip" id="dnamer">랜덤 생성</button></div></div>
+    <div class="drow"><p class="dl">헤어</p><div class="dchips" role="radiogroup" aria-label="헤어">${chips('hair')}</div></div>
     <div class="drow"><p class="dl">로브</p><div class="dchips sw" role="radiogroup" aria-label="로브">${chips('robe', 'chip swc')}</div></div>
     <div class="drow"><p class="dl">머리 장식</p><div class="dchips" role="radiogroup" aria-label="머리 장식">${chips('head')}</div></div>
     <div class="drow"><p class="dl">눈</p><div class="dchips" role="radiogroup" aria-label="눈">${chips('eyes')}</div></div>

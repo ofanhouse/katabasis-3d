@@ -149,7 +149,7 @@ window.KatabasisShelter = function (o) {
   }
   function myMeta() {
     const seat = world.seated(), cfg = dresser ? dresser.cfg : {};
-    return { name: dresser ? dresser.name() : '이름 없는 마법사', cfg: { robe: cfg.robe, head: cfg.head, eyes: cfg.eyes, mouth: cfg.mouth, item: cfg.item, back: cfg.back }, st: R.on ? 'read' : seat ? 'sit' : 'walk', seat: seat ? seat.id : '', book: R.on && R.pub ? R.book : '', since: R.on ? R.startAt : 0, place: world.place() || '' };
+    return { name: dresser ? dresser.name() : '이름 없는 마법사', cfg: { hair: cfg.hair, robe: cfg.robe, head: cfg.head, eyes: cfg.eyes, mouth: cfg.mouth, item: cfg.item, back: cfg.back }, st: R.on ? 'read' : seat ? 'sit' : 'walk', seat: seat ? seat.id : '', book: R.on && R.pub ? R.book : '', since: R.on ? R.startAt : 0, place: world.place() || '' };
   }
   function meta() { if (st.on) live.meta(myMeta()); }
 

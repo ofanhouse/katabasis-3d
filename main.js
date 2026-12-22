@@ -210,7 +210,7 @@ function showPanel(kind) {
     h = `<h2>전체 메뉴</h2><div class="plist">
       <button type="button" class="pl2" data-go="home"><b>처음 화면</b><span>세 갈래 길로 돌아가기</span></button>
       <button type="button" class="pl2" data-go="walk"><b>지옥으로 내려가기</b><span>다섯 구역을 지나 나만의 문장 찾기</span></button>
-      <button type="button" class="pl2" data-go="stay"><b>지옥에 머무르기</b><span>쉼터에서 함께 책 읽기</span></button>
+      <button type="button" class="pl2" data-go="stay"><b>쉼터로 바로 가기</b><span>쉼터에서 함께 책 읽기</span></button>
       <button type="button" class="pl2" data-go="book"><b>《카타바시스》 알아보기</b><span>이 모든 이야기가 시작된 소설</span></button>
       <button type="button" class="pl2" data-go="records"><b>나의 기록</b><span>탐험 기록과 독서 시간</span></button>
       ${mode === 'shelter' || mode === 'reading' ? '<button type="button" class="pl2" data-go="return"><b>지옥을 떠나기</b><span>레테 강을 건너 돌아가기</span></button>' : ''}
