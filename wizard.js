@@ -82,7 +82,10 @@ window.KatabasisWizard = function (THREE, o = {}) {
     const st1 = mk('big', onFace(new THREE.Mesh(new THREE.OctahedronGeometry(.022), shine), s * .13 + .018, -.02, .02)); st1.scale.set(1, 1.5, .3); blinkers.push([st1, 1.5]);
     const st2 = mk('big', onFace(new THREE.Mesh(new THREE.SphereGeometry(.01, 6, 6), shine), s * .13 - .02, -.075, .016)); blinkers.push([st2, 1]);
     const line = mk('sleepy', onFace(new THREE.Mesh(new THREE.TorusGeometry(.05, .01, 6, 14, Math.PI * .7), ink), s * .13, -.06, .003)); line.rotation.z += Math.PI + Math.PI * .15;
-    const bA = mk('browA', onFace(new THREE.Mesh(new THREE.BoxGeometry(.1, .018, .01), ink), s * .13, .07, .003)); bA.rotation.z = s * -.42;
+    // 화난 눈: 눈꼬리 위를 덮는 굵고 가파른 눈썹 + 살짝 눌린 눈
+    const eA = mk('eyeA', onFace(new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), ink), s * .13, -.05, -.012)); eA.scale.set(1.05, 1.05, .5); blinkers.push([eA, 1.05]);
+    const shA = mk('eyeA', onFace(new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), shine), s * .13 - s * .012, -.06, .012)); blinkers.push([shA, 1]);
+    const bA = mk('browA', onFace(new THREE.Mesh(new THREE.BoxGeometry(.13, .034, .014), ink), s * .12, .028, .006)); bA.rotation.z = s * -.62;
     const bS = mk('browS', onFace(new THREE.Mesh(new THREE.BoxGeometry(.1, .018, .01), ink), s * .13, .07, .003)); bS.rotation.z = s * .38;
     const bl = onFace(new THREE.Mesh(new THREE.CircleGeometry(.055, 16), blushM), s * .22, -.12, .004); face.add(bl);
     const cat = mk('cat', onFace(new THREE.Mesh(new THREE.TorusGeometry(.024, .009, 6, 12, Math.PI), ink), s * .024, -.16, .003)); cat.rotation.z += Math.PI;
@@ -90,8 +93,11 @@ window.KatabasisWizard = function (THREE, o = {}) {
   const smile = mk('smile', onFace(new THREE.Mesh(new THREE.TorusGeometry(.05, .011, 6, 14, Math.PI), ink), 0, -.15, .003)); smile.rotation.z += Math.PI;
   mk('flat', onFace(new THREE.Mesh(new THREE.BoxGeometry(.07, .014, .01), ink), 0, -.16, .003));
   const wow = mk('wow', onFace(new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), flat(0x3a1a1a)), 0, -.165, -.008)); wow.scale.set(.9, 1.2, .4);
+  // 화난 표시(💢): 이마 옆의 빨간 핏줄 무늬
+  const veinM = flat(0xd8333a);
+  for (const [dx, dy, r] of [[-.03, .03, .8], [.03, .03, -.8], [-.03, -.03, -.8], [.03, -.03, .8]]) { const v = mk('vein', onFace(new THREE.Mesh(new THREE.TorusGeometry(.028, .012, 6, 10, Math.PI * .5), veinM), -.2 + dx, .05 + dy, .004)); v.rotation.z += r + Math.PI * .75; }
   const tear = mk('tear', onFace(new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), new THREE.MeshBasicMaterial({ color: 0x9fd6ff })), -.15, -.12, .01)); tear.scale.set(.8, 1.3, .5);
-  const EYES = { basic: ['eye'], angry: ['eye', 'browA'], sad: ['eye', 'browS', 'tear'], sleepy: ['sleepy'], sparkle: ['big'] }, MOUTH = { smile: ['smile'], blank: ['flat'], wow: ['wow'], cat: ['cat'] };
+  const EYES = { basic: ['eye'], angry: ['eyeA', 'browA', 'vein'], sad: ['eye', 'browS', 'tear'], sleepy: ['sleepy'], sparkle: ['big'] }, MOUTH = { smile: ['smile'], blank: ['flat'], wow: ['wow'], cat: ['cat'] };
 
   // 다리와 신발
   const legs = [], shoeM = std(0x16110f, .15, .6), sock = std(0x2a2226, .2);
